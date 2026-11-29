@@ -1,79 +1,18 @@
-
-import React from 'react';
-import { Link, Outlet } from 'react-router-dom';
-// Agregamos los iconos que faltan: Package (Productos), Truck (Proveedores), Tags (Tipos)
-import { Home, Package, Folder, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Tags } from 'lucide-react';
+import {useState} from 'react';
+import {Modal,ErrorText,Actions} from './UI';
+import {NavLink,Outlet,Navigate,useNavigate} from 'react-router-dom';
+import {Home,Package,Folder,Users,ShoppingCart,LogOut,LayoutGrid,Truck,Tags,MapPin,UserRound,ShieldCheck,ClipboardList,Boxes,BarChart3,ArrowRightLeft,Settings} from 'lucide-react';
+import {useDemo} from '../services/context';
 import './Menu.css';
-
-export default function Menu() {
-  return (
-    <div className="layout-container">
-      {/* ===== BARRA LATERAL FIJA ===== */}
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <LayoutGrid size={24} />
-          <div>
-            <div className="brand-title">RIBLUE</div>
-            <div className="brand-subtitle">Gestión de Coctelería</div>
-          </div>
-        </div>
-
-        <nav className="sidebar-nav">
-          <div className="nav-section-label">Menú Principal</div>
-          <ul className="nav-list">
-            
-            {/* NUEVOS ENLACES AGREGADOS */}
-            <li>
-              <Link to="/productos" className="nav-item">
-                <Package size={18} /> Productos
-              </Link>
-            </li>
-            <li>
-              <Link to="/proveedores" className="nav-item">
-                <Truck size={18} /> Proveedores
-              </Link>
-            </li>
-
-            <li>
-              <Link to="/categorias" className="nav-item">
-                <Folder size={18} /> Categorías
-              </Link>
-            </li>
-
-            <li>
-              <Link to="/tipos" className="nav-item">
-                <Tags size={18} /> Tipos
-              </Link>
-            </li>
-
-            <li>
-              <Link to="/clientes" className="nav-item">
-                <Users size={18} /> Clientes
-              </Link>
-            </li>
-            <li>
-              <Link to="/ventas" className="nav-item">
-                <ShoppingCart size={18} /> Ventas
-              </Link>
-            </li>
-          </ul>
-        </nav>
-      </aside>
-
-      {/* ===== ÁREA PRINCIPAL ===== */}
-      <main className="main-wrapper">
-        <header className="top-header">
-          <h1>Panel de Control</h1>
-          <button className="logout-btn">
-            <LogOut size={14} /> Cerrar sesión
-          </button>
-        </header>
-
-        {/* AQUÍ SE INYECTAN DINÁMICAMENTE LAS PANTALLAS */}
-        <section className="content-area">
-          <Outlet /> 
-        </section>
-      </main>
-    </div>
-  );
+const mainLinks=[['menu','Inicio',Home],['clientes','Clientes',Users],['productos','Productos',Package],['proveedores','Proveedores',Truck],['categorias','Categorías',Folder],['tipos','Tipos',Tags],['ventas','Ventas',ShoppingCart],['pedidos','Pedidos',ClipboardList],['inventario','Inventario',Boxes],['surtir','Surtir a la barra',ArrowRightLeft,'inventario'],['reportes','Reportes',BarChart3]];
+const adminLinks=[['ciudades','Ciudades',MapPin],['empleados','Empleados',UserRound],['roles','Roles y permisos',ShieldCheck]];
+export default function Menu(){
+ const {employee,role,can,logout,changePassword}=useDemo();const navigate=useNavigate();
+ const [open,setOpen]=useState(false),[admin,setAdmin]=useState(false),[actual,setActual]=useState(''),[nueva,setNueva]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ function close(){if(!busy){setOpen(false);setActual('');setNueva('');setError('');}}
+ async function change(e){e.preventDefault();if(busy)return;setBusy(true);setError('');try{await changePassword(actual,nueva);setOpen(false);setActual('');setNueva('');}catch(err){setError(err.message);}finally{setBusy(false);}}
+ if(!employee||!role)return <Navigate to="/" replace/>;
+ const availableAdmin=adminLinks.filter(([k])=>can(k));
+ return <div className="layout-container"><aside className="sidebar"><div className="sidebar-brand"><LayoutGrid size={24}/><div><div className="brand-title">RIBLUE</div><div className="brand-subtitle">Gestión de Coctelería</div></div></div><nav className="sidebar-nav" aria-label="Menú principal"><div className="nav-section-label">Menú principal</div><ul className="nav-list">{mainLinks.filter(([k,,,permission])=>can(permission||k)&&(k!=='surtir'||can('inventario',true))).map(([k,label,Icon])=><li key={k}><NavLink to={`/${k}`} className="nav-item"><Icon size={18}/>{label}</NavLink></li>)}</ul></nav><div className="sidebar-footer">Sistema administrativo</div></aside>
+ <main className="main-wrapper"><header className="top-header"><h1>Panel de Control</h1><div className="header-user-group"><span className="rb-user">{employee.nombre} · {role.nombre}</span>{availableAdmin.length>0&&<div className="rb-admin-menu"><button type="button" className="rb-secondary" aria-expanded={admin} onClick={()=>setAdmin(v=>!v)}><Settings size={15}/> Administración</button>{admin&&<nav className="rb-admin-links" aria-label="Administración">{availableAdmin.map(([k,label,Icon])=><NavLink key={k} to={`/${k}`} onClick={()=>setAdmin(false)}><Icon size={16}/>{label}</NavLink>)}</nav>}</div>}<button className="rb-secondary" onClick={()=>{setError('');setActual('');setNueva('');setOpen(true);}}>Cambiar contraseña</button><button className="logout-btn" onClick={async()=>{try{await logout();navigate('/',{replace:true});}catch(err){setError(err.message);}}}><LogOut size={14}/> Cerrar sesión</button></div></header>{!open&&<ErrorText error={error}/>}<section className="content-area"><Outlet/>{open&&<Modal title="Cambiar contraseña" subtitle="Protege el acceso a tu cuenta." onClose={close}><form className="rb-form" onSubmit={change}><label>Contraseña actual<input type="password" autoComplete="current-password" required value={actual} onChange={e=>setActual(e.target.value)}/></label><label>Nueva contraseña<input type="password" autoComplete="new-password" minLength={12} required value={nueva} onChange={e=>setNueva(e.target.value)}/><small>Usa al menos 12 caracteres.</small></label><ErrorText error={error}/><Actions onClose={close} busy={busy}/></form></Modal>}</section></main></div>;
 }

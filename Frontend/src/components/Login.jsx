@@ -1,48 +1,6 @@
-import { useNavigate } from 'react-router-dom'; // 1. Importamos useNavigate
-import './login.css';
+import {useState} from 'react';
+import {Navigate,useNavigate} from 'react-router-dom';
+import {useDemo} from '../services/context';
 import logoRiblue from '../assets/logo/logo.jpeg';
-function Login() {
-
-    const navigate = useNavigate(); //2. Inicializamos el navegador
-
-    //3. Creamos la función que maneja el envío
-    const handleLogin = (e) => {
-        e.preventDefault(); //Evita que la página se recargue y se borren los datos
-        
-        // Por ahora, solo simulamos que fue exitoso y navegamos al menú:
-        navigate('/menu'); 
-    }
-
-    return (
-        <div className="container">
-            <div className="login-left">
-                <div className="login-card">{/* esto es para la tarjeta de login */}
-                    <div className="login-logo"> {/* esto es para el logo encima de la tarjeta de login */}
-                        <img src={logoRiblue} alt="Logo de Riblue" />
-                    </div>
-                    <h1>Bienvenido a Riblue</h1>
-                    <p>Por favor, inicia sesión para continuar.</p>
-
-                     {/*4. Agregamos el onSubmit al form */}
-                    <form onSubmit={handleLogin}>
-                        <div className="login-email">
-                            <label>Email</label>
-                            <input type = "email" placeholder='awsdf@mail.com' required/>   
-                        </div> 
-                        <div className='login-password'>
-                            <label>Contraseña</label>
-                            <input type='password' placeholder='******' required/>
-
-                        </div>
-                        <button type='submit' className='btn-entrar'>Entrar</button>
-                    </form>
-                </div>
-            </div>
-            <div className="login-right">
-
-            </div>
-        </div>
-    )
-
-}
-export default Login; 
+import './Login.css';
+export default function Login(){const {login,employee,error:connectionError}=useDemo();const navigate=useNavigate();const [email,setEmail]=useState('');const [pass,setPass]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);if(employee)return <Navigate to="/menu" replace/>;async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setError('');try{await login(email.trim(),pass);navigate('/menu',{replace:true});}catch(err){setError(err.message);}finally{setBusy(false);}}return <div className="container"><div className="login-left"><div className="login-card"><div className="login-logo"><img src={logoRiblue} alt="Logo de Riblue"/></div><h1>Bienvenido a Riblue</h1><p>Gestión de coctelería</p><form onSubmit={submit}><div className="login-email"><label htmlFor="email">Correo electrónico</label><input id="email" type="email" required autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@riblue.test"/></div><div className="login-password"><label htmlFor="pass">Contraseña</label><input id="pass" type="password" required autoComplete="current-password" value={pass} onChange={e=>setPass(e.target.value)}/></div>{(error||connectionError)&&<p role="alert" className="login-error">{error||connectionError}</p>}<button className="btn-entrar" type="submit" disabled={busy}>{busy?'Ingresando…':'Entrar'}</button></form></div></div><div className="login-right"><img src={logoRiblue} alt=""/><h2>RIBLUE</h2><p>Productos, ventas e inventario en un solo lugar.</p><small>Sistema administrativo</small></div></div>;}

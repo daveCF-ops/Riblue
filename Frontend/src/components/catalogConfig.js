@@ -1,0 +1,17 @@
+import {modules,money,price,nameOf,dateLabel} from '../services/demo';
+const f=(key,label,type='text',required=true,extra={})=>({key,label,type,required,...extra});
+const ref=(key,label,table)=>f(key,label,'ref',true,{table});
+const active=f('estado','Activo','checkbox',false,{default:true});
+const desc=f('descripcion','Descripción','textarea',false);
+const simple=(title,singular)=>({title,singular,fields:[f('nombre','Nombre'),desc],columns:[['Nombre','nombre'],['Descripción','descripcion']]});
+const tel=f('telefono','Teléfono','tel',false);
+const email=f('email','Correo electrónico','email');
+export const configs={
+ categorias:simple('Categorías','categoría'),tipos:simple('Tipos de producto','tipo'),
+ ciudades:{title:'Ciudades',singular:'ciudad',fields:[f('nombre','Nombre'),f('estado','Estado'),f('zonaCobertura','Zona de cobertura')],columns:[['Ciudad','nombre'],['Estado','estado'],['Cobertura','zonaCobertura']]},
+ clientes:{title:'Clientes',singular:'cliente',fields:[f('nombre','Nombre'),email,tel,f('colonia','Colonia'),f('direccion','Dirección'),ref('idCiudad','Ciudad','ciudades'),f('empresa','Empresa (opcional)','text',false)],columns:[['Nombre','nombre'],['Correo','email'],['Teléfono','telefono'],['Ciudad',(r,d)=>nameOf(d,'ciudades',r.idCiudad)],['Registro',r=>dateLabel(r.fechaRegistro)]]},
+ proveedores:{title:'Proveedores',singular:'proveedor',fields:[f('nombre','Nombre comercial'),f('contactoVendedor','Contacto del vendedor'),tel,email,ref('idCiudad','Ciudad','ciudades'),f('direccionColonia','Dirección y colonia'),f('condicionesPago','Condiciones de pago'),f('webRedes','Web / redes sociales','text',false),active],columns:[['Nombre comercial','nombre'],['Contacto','contactoVendedor'],['Teléfono','telefono'],['Ciudad',(r,d)=>nameOf(d,'ciudades',r.idCiudad)],['Estado',r=>r.estado?'Activo':'Inactivo']]},
+ productos:{title:'Productos',singular:'producto',fields:[f('nombre','Nombre'),desc,ref('idCategoria','Categoría','categorias'),ref('idTipo','Tipo','tipos'),ref('idProveedor','Proveedor','proveedores'),f('medida','Medida'),f('presentacion','Presentación'),f('precioRegular','Precio regular','money'),f('precioOferta','Precio de oferta (opcional)','money',false),f('stockAlmacen','Stock inicial en almacén','integer',true,{initialOnly:true,default:0}),f('stockBarra','Stock inicial en barra','integer',true,{initialOnly:true,default:0}),f('stockMinimo','Stock mínimo en barra','integer',true,{default:2}),f('aplicaPersonalizacion','Admite personalización','checkbox',false,{default:false}),active],columns:[['Producto','nombre'],['Categoría',(r,d)=>nameOf(d,'categorias',r.idCategoria)],['Precio',r=>money(price(r))],['Almacén','stockAlmacen'],['Barra','stockBarra'],['Estado',r=>r.estado?'Activo':'Inactivo']]},
+ empleados:{title:'Empleados',singular:'empleado',fields:[f('nombre','Nombre'),email,tel,f('password','Contraseña (nueva o cambio)','password',false),ref('idRol','Rol','roles'),ref('idCiudad','Ciudad','ciudades'),active],columns:[['Empleado','nombre'],['Correo','email'],['Rol',(r,d)=>nameOf(d,'roles',r.idRol)],['Estado',r=>r.estado?'Activo':'Inactivo']]},
+ roles:{title:'Roles y permisos',singular:'rol',fields:[f('nombre','Nombre'),desc,f('permisos','Módulos permitidos','permissions',false,{options:modules.filter(x=>x[0]!=='menu'),default:['menu']}),f('soloLectura','Solo lectura','checkbox',false,{default:false})],columns:[['Rol','nombre'],['Descripción','descripcion'],['Permisos',r=>r.permisos.map(k=>modules.find(x=>x[0]===k)?.[1]||k).join(', ')],['Modo',r=>r.soloLectura?'Lectura':'Edición']]}
+};
