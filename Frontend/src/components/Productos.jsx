@@ -1,16 +1,22 @@
+import { useRecords } from '../api';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
 import FormularioProducto from './Modals/FormularioProducto';
 import './Productos.css';
 
 function Productos() {
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
   // Estado que almacena la lista de productos (inicia con uno de ejemplo)
-  const [productos, setProductos] = useState([
-    { id: 1, nombre: 'Tequila Centenario', categoria: 'Tequila', precio: 500, stock: 12 }
-  ]);
+  const { rows: productos, error, busy, change } = useRecords('productos');
+  const { rows: categorias } = useRecords('categorias');
+  const { rows: tipos } = useRecords('tipos');
   
   // Estados para controlar el modal
-  const [mostrarModal, setMostrarModal] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [mostrarModal, setMostrarModal] = useState(() => admin && params.has('nuevo'));
+  const cerrarModal = () => { setMostrarModal(false); if (params.has('nuevo')) setParams({}, { replace: true }); };
   const [productoEditando, setProductoEditando] = useState(null);
 
   // Abre el modal para crear un producto nuevo
@@ -26,31 +32,24 @@ function Productos() {
   };
 
   // Guarda los datos (crea o actualiza)
-  const handleGuardar = (data) => {
-    if (productoEditando) {
-      setProductos(productos.map(p => p.id === productoEditando.id ? { ...p, ...data } : p));
-    } else {
-      setProductos([...productos, { id: Date.now(), ...data }]);
-    }
-    setMostrarModal(false);
+  const handleGuardar = async data => {
+    if (await change(productoEditando ? 'PUT' : 'POST', productoEditando?.id, data)) cerrarModal();
   };
-
-  // Elimina un producto con confirmación
-  const handleEliminar = (id) => {
-    if (window.confirm('¿Eliminar este producto?')) {
-      setProductos(productos.filter(p => p.id !== id));
-    }
+  const handleEliminar = async id => {
+    if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
   };
 
   return (
     <div className="producto-container">
+      {error && <p className="rib-error" role="alert">{error}</p>}
+      {busy && <p role="status">Cargando…</p>}
       
       {/* Encabezado de la pantalla */}
       <div className="producto-header">
         <h2>Gestión de Productos</h2>
-        <button className="btn-agregar" onClick={abrirModalCrear}>
+        {admin && <button className="btn-agregar" onClick={abrirModalCrear}>
           <Plus size={18} /> Nuevo Producto
-        </button>
+        </button>}
       </div>
 
       {/* Tabla de productos */}
@@ -74,8 +73,8 @@ function Productos() {
                   <td>${p.precio}</td>
                   <td>{p.stock}</td>
                   <td className="acciones">
-                    <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>
-                    <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>
+                    {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>}
+                    {admin && <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>}
                   </td>
                 </tr>
               ))
@@ -91,11 +90,11 @@ function Productos() {
       </div>
 
       {/* Modal de Producto */}
-      <FormularioProducto 
+      <FormularioProducto error={error} busy={busy} 
         mostrarModal={mostrarModal}
-        onClose={() => setMostrarModal(false)}
+        onClose={cerrarModal}
         onSave={handleGuardar}
-        productoEditando={productoEditando}
+        productoEditando={productoEditando} categorias={categorias} tipos={tipos}
       />
 
     </div>

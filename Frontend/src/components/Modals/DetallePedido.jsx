@@ -44,11 +44,11 @@ export default function DetallePedido({ mostrarModal, onClose, pedido }) {
             </div>
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', textTransform: 'uppercase' }}>Fecha del Pedido</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: '#475569' }}>{pedido.fechaPedido}</p>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: '#475569' }}>{new Date(pedido.fechaPedido).toLocaleString("es-MX")}</p>
             </div>
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', textTransform: 'uppercase' }}>Fecha de Entrega</span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: '#475569' }}><strong>{pedido.fechaEntrega}</strong></p>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: '#475569' }}><strong>{new Date(pedido.fechaEntrega).toLocaleString("es-MX")}</strong></p>
             </div>
           </div>
 

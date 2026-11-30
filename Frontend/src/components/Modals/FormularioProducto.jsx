@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'; // Importa React y los hooks necesarios.
 import '../Categorias.css'; // Reutiliza los estilos de Categorias.
 
-export default function FormularioProducto({ mostrarModal, onClose, onSave, productoEditando }) {
+export default function FormularioProducto({ error, busy, mostrarModal, onClose, onSave, productoEditando, categorias, tipos }) {
   // Estado único que agrupa todos los campos del formulario.
   const [formData, setFormData] = useState({
     nombre: '', categoria: '', precio: '', stock: ''
@@ -22,7 +22,8 @@ export default function FormularioProducto({ mostrarModal, onClose, onSave, prod
 
   // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input.
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(previous => ({ ...previous, [name]: name === 'nombre' ? value.toUpperCase() : value }));
   };
 
   // Envía los datos del formulario al componente padre al hacer submit.
@@ -42,6 +43,7 @@ export default function FormularioProducto({ mostrarModal, onClose, onSave, prod
         </div>
         
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {error && <p className="rib-error" role="alert">{error}</p>}
           {/* Campos de texto: nombre y categoría. */}
           <div className="form-group">
             <label>Nombre del Producto</label>
@@ -50,26 +52,36 @@ export default function FormularioProducto({ mostrarModal, onClose, onSave, prod
           
           <div className="form-group">
             <label>Categoría</label>
-            <input name="categoria" value={formData.categoria} onChange={handleChange} required placeholder="Ej. Tequila" />
+            <select name="categoria" value={formData.categoria} onChange={handleChange} required>
+              <option value="">Seleccionar categoría</option>
+              {categorias.map(c => <option key={c.id_categoria}>{c.nombre}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Tipo</label>
+            <select name="id_tipo" value={formData.id_tipo || ''} onChange={handleChange}>
+              <option value="">Sin tipo</option>
+              {tipos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            </select>
           </div>
           
           {/* Campos numéricos: precio y stock, en una fila. */}
           <div style={{ display: 'flex', gap: '12px' }}>
             <div className="form-group" style={{ flex: 1 }}>
               <label>Precio de Venta ($)</label>
-              <input name="precio" type="number" value={formData.precio} onChange={handleChange} required placeholder="0.00" />
+              <input name="precio" type="number" min="0" step="0.01" value={formData.precio} onChange={handleChange} required placeholder="0.00" />
             </div>
 
             <div className="form-group" style={{ flex: 1 }}>
               <label>Stock Inicial</label>
-              <input name="stock" type="number" value={formData.stock} onChange={handleChange} required placeholder="0" />
+              <input name="stock" type="number" min="0" step="1" value={formData.stock} onChange={handleChange} required placeholder="0" />
             </div>
           </div>
           
           {/* Acciones del formulario: cancelar o guardar. */}
           <div className="modal-footer" style={{ marginTop: '16px' }}>
             <button type="button" className="btn-cancelar" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn-guardar">Guardar</button>
+            <button type="submit" disabled={busy} className="btn-guardar">Guardar</button>
           </div>
         </form>
       </div>

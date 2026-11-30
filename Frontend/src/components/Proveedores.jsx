@@ -1,3 +1,5 @@
+import { useRecords } from '../api';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 /* eslint-disable */
 import React, { useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
@@ -7,67 +9,48 @@ import DetallePedido from './Modals/DetallePedido'; // Importa el modal de detal
 import './Proveedores.css';
 
 function Proveedores() {
-  const [proveedores, setProveedores] = useState([
-    { id: 1, empresa: 'Distribuidora La Europea', contacto: 'Carlos Ruiz', telefono: '555-999-888' }
-  ]);
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
+  const { rows: proveedores, error, busy, change } = useRecords('proveedores');
   
-  const [mostrarModal, setMostrarModal] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [mostrarModal, setMostrarModal] = useState(() => admin && params.has('nuevo'));
+  const cerrarModal = () => { setMostrarModal(false); if (params.has('nuevo')) setParams({}, { replace: true }); };
   const [proveedorEditando, setProveedorEditando] = useState(null);
   const [pedidoDetalle, setPedidoDetalle] = useState(null);
 
-  // Pedido de ejemplo predeterminado
-  const [pedidos, setPedidos] = useState([
-    {
-      id: 1,
-      proveedor: 'Distribuidora La Europea',
-      fechaPedido: '03/11/2026 a las 10:00 a.m.',
-      fechaEntrega: '05/11/2026 a las 12:00 p.m.',
-      productos: [
-        { id: 101, nombre: 'TEQUILA CENTENARIO', costo: 4444.00, unidad: '1 Caja(s) de 12 Botella(s) (750 ml c/u)' },
-        { id: 102, nombre: 'OSO VERDE', costo: 6670.00, unidad: '1 Caja(s) de 12 Botella(s) (1.750 ml c/u)' }
-      ],
-      costoTotal: 11114.00,
-      estado: 'En tránsito'
-    }
-  ]);
-  
+  const orders = useRecords('pedidos');
+  const pedidos = orders.rows;
   const [mostrarModalPedido, setMostrarModalPedido] = useState(false);
 
   const abrirModalCrear = () => { setProveedorEditando(null); setMostrarModal(true); };
   const abrirModalEditar = (prov) => { setProveedorEditando(prov); setMostrarModal(true); };
 
-  const handleGuardar = (data) => {
-    if (proveedorEditando) {
-      setProveedores(proveedores.map(p => p.id === proveedorEditando.id ? { ...p, ...data } : p));
-    } else {
-      setProveedores([...proveedores, { id: Date.now(), ...data }]);
-    }
-    setMostrarModal(false);
+  const handleGuardar = async data => {
+    if (await change(proveedorEditando ? 'PUT' : 'POST', proveedorEditando?.id, data)) cerrarModal();
+  };
+  const handleEliminar = async id => {
+    if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
   };
 
-  const handleEliminar = (id) => {
-    if (window.confirm('¿Eliminar este proveedor?')) {
-      setProveedores(proveedores.filter(p => p.id !== id));
-    }
-  };
-
-  const handleGuardarPedido = (nuevoPedido) => {
-    setPedidos([...pedidos, nuevoPedido]);
-    setMostrarModalPedido(false);
+  const handleGuardarPedido = async data => {
+    if (await orders.change('POST', null, data)) setMostrarModalPedido(false);
   };
 
   return (
     <div className="proveedor-container">
+      {(error || orders.error) && <p className="rib-error" role="alert">{error || orders.error}</p>}
+      {busy && <p role="status">Cargando…</p>}
       {/* ENCABEZADO CON DOS BOTONES */}
       <div className="proveedor-header">
         <h2>Gestión de Proveedores</h2>
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button className="btn-agregar" onClick={abrirModalCrear} style={{ background: '#fff', color: '#2563eb', border: '1px solid #2563eb' }}>
+          {admin && <button className="btn-agregar" onClick={abrirModalCrear} style={{ background: '#fff', color: '#2563eb', border: '1px solid #2563eb' }}>
             <Plus size={18} /> Nuevo Proveedor
-          </button>
-          <button className="btn-agregar" onClick={() => setMostrarModalPedido(true)}>
+          </button>}
+          {admin && <button className="btn-agregar" onClick={() => setMostrarModalPedido(true)}>
             <Plus size={18} /> Registrar Pedido
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -84,8 +67,8 @@ function Proveedores() {
                 <td>{p.contacto}</td>
                 <td>{p.telefono}</td>
                 <td className="acciones">
-                  <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>
-                  <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>
+                  {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>}
+                  {admin && <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>}
                 </td>
               </tr>
             ))}
@@ -111,7 +94,7 @@ function Proveedores() {
                 </div>
 
                 <div style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '8px' }}>
-                  <span>Llega: <strong>{pedido.fechaEntrega}</strong></span>
+                  <span>Llega: <strong>{new Date(pedido.fechaEntrega).toLocaleString("es-MX")}</strong></span>
                 </div>
 
                 <ul style={{ listStyle: 'none', padding: '0', margin: '0 0 8px 0', borderTop: '1px solid #e2e8f0', paddingTop: '8px' }}>
@@ -133,6 +116,10 @@ function Proveedores() {
                 >
                   Ver detalles
                 </button>
+                {admin && pedido.estado === 'En tránsito' && <div className="rib-actions">
+                  <button disabled={orders.busy} onClick={() => orders.change('PATCH', pedido.id, { estado: 'Recibido' })}>Marcar recibido</button>
+                  <button disabled={orders.busy} onClick={() => orders.change('PATCH', pedido.id, { estado: 'Cancelado' })}>Cancelar pedido</button>
+                </div>}
               </div>
             ))}
           </div>
@@ -140,15 +127,15 @@ function Proveedores() {
       </div>
 
       {/* MODAL DE PROVEEDOR */}
-      <FormularioProveedor 
+      <FormularioProveedor error={error} busy={busy} 
         mostrarModal={mostrarModal} 
-        onClose={() => setMostrarModal(false)} 
+        onClose={cerrarModal} 
         onSave={handleGuardar} 
         proveedorEditando={proveedorEditando} 
       />
 
       {/* MODAL DE PEDIDO */}
-      <FormularioPedido 
+      <FormularioPedido error={orders.error} busy={orders.busy} 
         mostrarModal={mostrarModalPedido}
         onClose={() => setMostrarModalPedido(false)}
         onSave={handleGuardarPedido}

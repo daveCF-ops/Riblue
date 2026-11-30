@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'; // Importa React y los hooks necesarios.
 import '../Categorias.css'; // Reutiliza los estilos de Categorias.
 
-export default function FormularioTipo({ mostrarModal, onClose, onSave, tipoEditando }) {
+export default function FormularioTipo({ error, busy, mostrarModal, onClose, onSave, tipoEditando }) {
   // Estado único que agrupa los campos del tipo.
   const [formData, setFormData] = useState({
     nombre: '', descripcion: ''
@@ -22,7 +22,8 @@ export default function FormularioTipo({ mostrarModal, onClose, onSave, tipoEdit
 
   // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input o textarea.
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(previous => ({ ...previous, [name]: name === 'nombre' ? value.toUpperCase() : value }));
   };
 
   // Envía los datos del formulario al componente padre al hacer submit.
@@ -42,6 +43,7 @@ export default function FormularioTipo({ mostrarModal, onClose, onSave, tipoEdit
         </div>
         
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {error && <p className="rib-error" role="alert">{error}</p>}
           {/* Campo de texto: nombre del tipo. */}
           <div className="form-group">
             <label>Nombre</label>
@@ -64,7 +66,7 @@ export default function FormularioTipo({ mostrarModal, onClose, onSave, tipoEdit
           {/* Acciones del formulario: cancelar o guardar. */}
           <div className="modal-footer" style={{ marginTop: '16px' }}>
             <button type="button" className="btn-cancelar" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn-guardar">Guardar</button>
+            <button type="submit" disabled={busy} className="btn-guardar">Guardar</button>
           </div>
         </form>
       </div>

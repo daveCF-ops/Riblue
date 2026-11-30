@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'; // Importa React y las funciones para manejar estados y efectos.
 import { X } from 'lucide-react'; // Importa el icono para cerrar el formulario.
 
-function FormularioCategoria({ mostrarModal, onClose, onSave, categoriaEditando }) { // Recibe las propiedades del componente.
+function FormularioCategoria({ error, busy, mostrarModal, onClose, onSave, categoriaEditando }) { // Recibe las propiedades del componente.
   const [formData, setFormData] = useState({ // Estado que almacena los datos del formulario.
     nombre: '',
     descripcion: ''
@@ -25,7 +25,7 @@ function FormularioCategoria({ mostrarModal, onClose, onSave, categoriaEditando 
     const { name, value } = e.target; // Obtiene el nombre y el valor del campo modificado.
     setFormData((prev) => ({ // Actualiza los datos del formulario.
       ...prev, // Conserva los valores anteriores.
-      [name]: value // Actualiza el campo que cambió.
+      [name]: (['nombre', 'apellido', 'empresa', 'contacto', 'ciudad'].includes(name) ? value.toUpperCase() : value) // Actualiza el campo que cambió.
     }));
   };
 
@@ -34,7 +34,6 @@ function FormularioCategoria({ mostrarModal, onClose, onSave, categoriaEditando 
     if (!formData.nombre.trim()) return; // Evita guardar si el nombre está vacío.
 
     onSave(formData); // Envía los datos para guardarlos.
-    onClose(); // Cierra el formulario después de guardar.
   };
 
   return (
@@ -46,7 +45,8 @@ function FormularioCategoria({ mostrarModal, onClose, onSave, categoriaEditando 
             <X size={20} /> {/* Muestra el icono de cerrar. */}
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="categoria-form"> {/* Formulario que ejecuta handleSubmit al enviarse. */}
+        <form onSubmit={handleSubmit} className="categoria-form">
+          {error && <p className="rib-error" role="alert">{error}</p>} {/* Formulario que ejecuta handleSubmit al enviarse. */}
           <div className="form-group">
             <label htmlFor="nombre">Nombre de Categoría *</label> {/* Etiqueta del campo nombre. */}
             <input
@@ -82,7 +82,7 @@ function FormularioCategoria({ mostrarModal, onClose, onSave, categoriaEditando 
             >
               Cancelar
             </button>
-            <button type="submit" className="btn-guardar"> {/* Envía el formulario para guardar. */}
+            <button type="submit" disabled={busy} className="btn-guardar"> {/* Envía el formulario para guardar. */}
               {categoriaEditando ? 'Guardar Cambios' : 'Crear Categoría'} {/* Cambia el texto según la acción. */}
             </button>
           </div>

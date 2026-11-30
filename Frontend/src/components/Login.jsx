@@ -1,48 +1,54 @@
-import { useNavigate } from 'react-router-dom'; // 1. Importamos useNavigate
-import './login.css';
-import logoRiblue from '../assets/logo/logo.jpeg';
-function Login() {
+import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { api } from '../api';
+import logo from '../assets/logo/logo.jpeg';
+import './Login.css';
 
-    const navigate = useNavigate(); //2. Inicializamos el navegador
+export default function Login({ onLogin }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
 
-    //3. Creamos la función que maneja el envío
-    const handleLogin = (e) => {
-        e.preventDefault(); //Evita que la página se recargue y se borren los datos
-        
-        // Por ahora, solo simulamos que fue exitoso y navegamos al menú:
-        navigate('/menu'); 
-    }
+  async function submit(event) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setError('');
+    setBusy(true);
+    try { onLogin(await api('login', 'POST', fields)); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
 
-    return (
-        <div className="container">
-            <div className="login-left">
-                <div className="login-card">{/* esto es para la tarjeta de login */}
-                    <div className="login-logo"> {/* esto es para el logo encima de la tarjeta de login */}
-                        <img src={logoRiblue} alt="Logo de Riblue" />
-                    </div>
-                    <h1>Bienvenido a Riblue</h1>
-                    <p>Por favor, inicia sesión para continuar.</p>
-
-                     {/*4. Agregamos el onSubmit al form */}
-                    <form onSubmit={handleLogin}>
-                        <div className="login-email">
-                            <label>Email</label>
-                            <input type = "email" placeholder='awsdf@mail.com' required/>   
-                        </div> 
-                        <div className='login-password'>
-                            <label>Contraseña</label>
-                            <input type='password' placeholder='******' required/>
-
-                        </div>
-                        <button type='submit' className='btn-entrar'>Entrar</button>
-                    </form>
-                </div>
-            </div>
-            <div className="login-right">
-
-            </div>
+  return <main className="riblue-sign-in">
+    <section className="login-left">
+      <form onSubmit={submit} className="login-card">
+        <div className="login-logo"><img src={logo} alt="" /></div>
+        <h1>Bienvenido a<br />Riblue</h1>
+        <p>Gestión de coctelería</p>
+        <div className="login-email">
+          <label htmlFor="login-email">Correo electrónico</label>
+          <input id="login-email" name="email" type="email" autoComplete="username" placeholder="admin@riblue.test" maxLength={254} required />
         </div>
-    )
-
+        <div className="login-password">
+          <label htmlFor="login-password">Contraseña</label>
+          <div className="login-password-field">
+            <input id="login-password" name="password" type={visible ? 'text' : 'password'}
+              autoComplete="current-password" maxLength={500} required />
+            <button type="button" onClick={() => setVisible(!visible)}
+              aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+              {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
+        </div>
+        {error && <p className="login-error" role="alert">{error}</p>}
+        <button disabled={busy} className="btn-entrar">{busy ? 'Entrando…' : 'Entrar'}</button>
+      </form>
+    </section>
+    <section className="login-right">
+      <img src={logo} alt="" />
+      <h2>RIBLUE</h2>
+      <p>Productos, ventas e inventario en un solo lugar.</p>
+      <small>Sistema administrativo</small>
+    </section>
+  </main>;
 }
-export default Login; 

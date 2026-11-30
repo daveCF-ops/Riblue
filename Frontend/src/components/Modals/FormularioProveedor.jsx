@@ -1,8 +1,9 @@
+import { formatPhone } from '../../fields';
 
 import React, { useState, useEffect } from 'react'; // Importa React y los hooks necesarios.
 import '../Categorias.css'; // Reutiliza los estilos de Categorias.
 
-export default function FormularioProveedor({ mostrarModal, onClose, onSave, proveedorEditando }) {
+export default function FormularioProveedor({ error, busy, mostrarModal, onClose, onSave, proveedorEditando }) {
   // Estado único que agrupa todos los campos del proveedor.
   const [formData, setFormData] = useState({
     empresa: '', contacto: '', telefono: '', email: '', ciudad: ''
@@ -22,7 +23,10 @@ export default function FormularioProveedor({ mostrarModal, onClose, onSave, pro
 
   // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input.
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    const normalized = name === 'telefono' ? formatPhone(value)
+      : ['empresa', 'contacto', 'ciudad'].includes(name) ? value.toUpperCase() : value;
+    setFormData(previous => ({ ...previous, [name]: normalized }));
   };
 
   const handleSubmit = (e) => {
@@ -43,6 +47,7 @@ export default function FormularioProveedor({ mostrarModal, onClose, onSave, pro
         </div>
         
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {error && <p className="rib-error" role="alert">{error}</p>}
           {/* Datos principales del proveedor: empresa obligatoria y contacto. */}
           <div className="form-group">
             <label>Nombre de la empresa *</label>
@@ -57,7 +62,7 @@ export default function FormularioProveedor({ mostrarModal, onClose, onSave, pro
           {/* Datos de contacto: teléfono, correo y ciudad. */}
           <div className="form-group">
             <label>Teléfono</label>
-            <input name="telefono" value={formData.telefono} onChange={handleChange} placeholder="Ej. 555-999-888" />
+            <input name="telefono" type="tel" inputMode="numeric" required pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}" value={formatPhone(formData.telefono)} onChange={handleChange} placeholder="Ej. 555-555-5555" />
           </div>
 
           <div className="form-group">
@@ -73,7 +78,7 @@ export default function FormularioProveedor({ mostrarModal, onClose, onSave, pro
           {/* Acciones del formulario: cancelar o guardar. */}
           <div className="modal-footer" style={{ marginTop: '16px' }}>
             <button type="button" className="btn-cancelar" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn-guardar">Guardar</button>
+            <button type="submit" disabled={busy} className="btn-guardar">Guardar</button>
           </div>
         </form>
       </div>

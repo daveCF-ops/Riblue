@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react'; // Importa React y los hooks
 import '../Categorias.css'; // Reutiliza estilos de Categorias.
 import { Trash2, Plus } from 'lucide-react'; // Iconos para agregar y eliminar productos del carrito.
 
-export default function FormularioPedido({ mostrarModal, onClose, onSave, proveedores }) {
+export default function FormularioPedido({ error, busy, mostrarModal, onClose, onSave, proveedores }) {
   // --- Datos generales del pedido ---
   const [proveedor, setProveedor] = useState('');
   const [fechaEntrega, setFechaEntrega] = useState('');
@@ -75,6 +75,7 @@ export default function FormularioPedido({ mostrarModal, onClose, onSave, provee
   const manejarSubmit = (e) => {
     e.preventDefault();
     // No permite agendar un pedido sin productos.
+    if (!fechaEntrega || !proveedor) return alert('Selecciona el proveedor y la fecha de entrega');
     if (carrito.length === 0) return alert('Agrega al menos un producto al pedido');
 
     // Suma los costos de los items del carrito.
@@ -83,10 +84,10 @@ export default function FormularioPedido({ mostrarModal, onClose, onSave, provee
     // Arma el pedido final con los datos del formulario y el carrito.
     const nuevoPedido = {
       id: Date.now(),
-      proveedor,
+      id_proveedor: proveedor,
       fechaPedido: fechaPedidoAuto,
       // Si no hay fecha de entrega, queda como "Pendiente".
-      fechaEntrega: fechaEntrega ? `${fechaEntrega} a las ${horaEntrega}` : 'Pendiente',
+      fechaEntrega: new Date(fechaEntrega + 'T' + horaEntrega).toISOString(),
       productos: carrito,
       costoTotal: costoTotalPedido,
       estado: 'En tránsito'
@@ -105,13 +106,14 @@ export default function FormularioPedido({ mostrarModal, onClose, onSave, provee
         </div>
         
         <form onSubmit={manejarSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {error && <p className="rib-error" role="alert">{error}</p>}
           
           {/* Datos generales: proveedor, fecha y hora de entrega. */}
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <div className="form-group" style={{ flex: 1, minWidth: '200px' }}>
               <label>Proveedor</label>
               <select value={proveedor} onChange={(e) => setProveedor(e.target.value)} required>
-                {proveedores && proveedores.map(p => <option key={p.id} value={p.empresa}>{p.empresa}</option>)}
+                {proveedores && proveedores.map(p => <option key={p.id} value={p.id}>{p.empresa}</option>)}
               </select>
             </div>
             <div className="form-group" style={{ flex: 1, minWidth: '150px' }}>
@@ -234,7 +236,7 @@ export default function FormularioPedido({ mostrarModal, onClose, onSave, provee
           <div className="modal-footer" style={{ marginTop: '16px' }}>
             <button type="button" className="btn-cancelar" onClick={onClose}>Cancelar</button>
             {/* El botón de guardar se deshabilita si el carrito está vacío. */}
-            <button type="submit" className="btn-guardar" disabled={carrito.length === 0}>Agendar Pedido</button>
+            <button type="submit" disabled={busy} className="btn-guardar" disabled={carrito.length === 0}>Agendar Pedido</button>
           </div>
         </form>
       </div>

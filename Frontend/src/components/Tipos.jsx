@@ -1,40 +1,38 @@
+import { useRecords } from '../api';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
 import FormularioTipo from './Modals/FormularioTipo';
 import './Tipos.css';
 
 function Tipos() {
-  const [tipos, setTipos] = useState([
-    { id: 1, nombre: 'Servicio', descripcion: 'Cursos o servicios' }
-  ]);
-  const [mostrarModal, setMostrarModal] = useState(false);
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
+  const { rows: tipos, error, busy, change } = useRecords('tipos');
+  const [params, setParams] = useSearchParams();
+  const [mostrarModal, setMostrarModal] = useState(() => admin && params.has('nuevo'));
+  const cerrarModal = () => { setMostrarModal(false); if (params.has('nuevo')) setParams({}, { replace: true }); };
   const [tipoEditando, setTipoEditando] = useState(null);
 
   const abrirModalCrear = () => { setTipoEditando(null); setMostrarModal(true); };
   const abrirModalEditar = (tipo) => { setTipoEditando(tipo); setMostrarModal(true); };
 
-  const handleGuardar = (data) => {
-    if (tipoEditando) {
-      setTipos(tipos.map(t => t.id === tipoEditando.id ? { ...t, ...data } : t));
-    } else {
-      setTipos([...tipos, { id: Date.now(), ...data }]);
-    }
-    setMostrarModal(false);
+  const handleGuardar = async data => {
+    if (await change(tipoEditando ? 'PUT' : 'POST', tipoEditando?.id, data)) cerrarModal();
   };
-
-  const handleEliminar = (id) => {
-    if (window.confirm('¿Eliminar este tipo?')) {
-      setTipos(tipos.filter(t => t.id !== id));
-    }
+  const handleEliminar = async id => {
+    if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
   };
 
   return (
     <div className="tipo-container">
+      {error && <p className="rib-error" role="alert">{error}</p>}
+      {busy && <p role="status">Cargando…</p>}
       <div className="tipo-header">
         <h2>Gestión de Tipos</h2>
-        <button className="btn-agregar" onClick={abrirModalCrear}>
+        {admin && <button className="btn-agregar" onClick={abrirModalCrear}>
           <Plus size={18} /> Nuevo Tipo
-        </button>
+        </button>}
       </div>
       <div className="tabla-container">
         <table className="tabla-tipos">
@@ -47,15 +45,15 @@ function Tipos() {
                 <td>{t.nombre}</td>
                 <td>{t.descripcion}</td>
                 <td className="acciones">
-                  <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(t)}><Edit size={16} /></button>
-                  <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(t.id)}><Trash2 size={16} /></button>
+                  {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(t)}><Edit size={16} /></button>}
+                  {admin && <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(t.id)}><Trash2 size={16} /></button>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <FormularioTipo mostrarModal={mostrarModal} onClose={() => setMostrarModal(false)} onSave={handleGuardar} tipoEditando={tipoEditando} />
+      <FormularioTipo error={error} busy={busy} mostrarModal={mostrarModal} onClose={cerrarModal} onSave={handleGuardar} tipoEditando={tipoEditando} />
     </div>
   );
 }

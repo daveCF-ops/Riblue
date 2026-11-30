@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'; // Importa React y las funciones para manejar estados y efectos.
 import { X, Plus, Trash2 } from 'lucide-react'; // Importa los iconos de cerrar, agregar y eliminar.
 
-function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categorias = [], productos = [] }) { // Recibe los datos y funciones necesarios para registrar una venta.
+function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes = [], categorias = [], productos = [] }) { // Recibe los datos y funciones necesarios para registrar una venta.
   const [idCliente, setIdCliente] = useState(''); // Guarda el ID del cliente seleccionado.
   const [metodoPago, setMetodoPago] = useState('Efectivo'); // Guarda el método de pago seleccionado.
 
@@ -41,7 +41,7 @@ function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categor
   };
 
   const handleAgregarItem = () => { // Función para agregar un producto a la venta.
-    if (!productoId || cantidad <= 0 || precioUnitario <= 0) return; // Comprueba que exista producto, cantidad y precio válidos.
+    if (!productoId || cantidad <= 0 || precioUnitario === '') return; // Comprueba que exista producto, cantidad y precio válidos.
 
     const prodInfo = productos.find((p) => String(p.id_producto) === String(productoId)); // Busca los datos del producto seleccionado.
 
@@ -71,7 +71,7 @@ function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categor
 
   const handleSubmit = (e) => { // Función que se ejecuta al enviar el formulario.
     e.preventDefault(); // Evita que la página se recargue.
-    if (!idCliente || itemsVenta.length === 0) return; // Comprueba que exista un cliente y al menos un producto.
+    if (itemsVenta.length === 0) return; // Comprueba que exista un cliente y al menos un producto.
 
     const clienteObj = clientes.find((c) => String(c.id_cliente) === String(idCliente)); // Busca los datos del cliente seleccionado.
 
@@ -84,7 +84,6 @@ function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categor
       fecha: new Date().toLocaleString('es-MX') // Obtiene la fecha y hora actual con formato de México.
     });
 
-    onClose(); // Cierra el formulario después de registrar la venta.
   };
 
   return (
@@ -97,16 +96,17 @@ function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categor
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="venta-form"> {/* Formulario que ejecuta handleSubmit al enviarse. */}
+        <form onSubmit={handleSubmit} className="venta-form">
+          {error && <p className="rib-error" role="alert">{error}</p>} {/* Formulario que ejecuta handleSubmit al enviarse. */}
           {/* Cliente y Método de Pago homologados */}
           <div className="form-row"> {/* Organiza los campos en una misma fila. */}
             <div className="form-group">
               <label>Cliente *</label>
-              <select value={idCliente} onChange={(e) => setIdCliente(e.target.value)} required> {/* Permite seleccionar un cliente y guarda su ID. */}
-                <option value="">Seleccionar cliente...</option>
+              <select value={idCliente} onChange={(e) => setIdCliente(e.target.value)}>
+                <option value="">Sin cliente</option>
                 {clientes.map((cli) => ( // Recorre la lista de clientes.
                   <option key={cli.id_cliente} value={cli.id_cliente}> {/* Crea una opción por cada cliente. */}
-                    {cli.nombre}
+                    {[cli.nombre, cli.apellido].filter(Boolean).join(' ')}
                   </option>
                 ))}
               </select>
@@ -171,7 +171,7 @@ function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categor
                 type="number"
                 placeholder="Precio ($)"
                 value={precioUnitario} // Muestra el precio unitario.
-                onChange={(e) => setPrecioUnitario(e.target.value)} // Actualiza el precio cuando cambia.
+                readOnly
               />
             </div>
 
@@ -239,7 +239,7 @@ function FormularioVenta({ mostrarModal, onClose, onSave, clientes = [], categor
             <button
               type="submit"
               className="btn-guardar"
-              disabled={itemsVenta.length === 0 || !idCliente} // Desactiva el botón si no hay productos o cliente seleccionado.
+              disabled={busy || itemsVenta.length === 0}
             >
               Registrar Venta
             </button>
