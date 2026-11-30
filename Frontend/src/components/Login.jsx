@@ -1,49 +1,27 @@
-import { useNavigate } from 'react-router-dom'; // 1. Importamos useNavigate
-import './login.css';
-import logoRiblue from '../assets/logo/logo.jpeg';
-function Login() {
+import { useState } from 'react';
+import { Martini } from 'lucide-react';
+import { api } from '../api';
 
-    const navigate = useNavigate(); //2. Inicializamos el navegador
-
-    //3. Creamos la función que maneja el envío
-    const handleLogin = (e) => {
-        e.preventDefault(); // ¡CRUCIAL! Evita que la página se recargue y se borren los datos
-        
-        // Aquí en el futuro validarás contra el backend.
-        // Por ahora, solo simulamos que fue exitoso y navegamos al menú:
-        navigate('/menu'); 
-    }
-
-    return (
-        <div className="container">
-            <div className="login-left">
-                <div className="login-card">{/* esto es para la tarjeta de login */}
-                    <div className="login-logo"> {/* esto es para el logo encima de la tarjeta de login */}
-                        <img src={logoRiblue} alt="Logo de Riblue" />
-                    </div>
-                    <h1>Bienvenido a Riblue</h1>
-                    <p>Por favor, inicia sesión para continuar.</p>
-
-                     {/*4. Agregamos el onSubmit al form */}
-                    <form onSubmit={handleLogin}>
-                        <div className="login-email">
-                            <label>Email</label>
-                            <input type = "email" placeholder='awsdf@mail.com' required/>   
-                        </div> 
-                        <div className='login-password'>
-                            <label>Contraseña</label>
-                            <input type='password' placeholder='******' required/>
-
-                        </div>
-                        <button type='submit' className='btn-entrar'>Entrar</button>
-                    </form>
-                </div>
-            </div>
-            <div className="login-right">
-
-            </div>
-        </div>
-    )
-
+export default function Login({ onLogin }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setError('');
+    setBusy(true);
+    try { onLogin(await api('login', 'POST', fields)); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  return <main className="rib-login">
+    <form onSubmit={submit} className="rib-card">
+      <div className="rib-brand"><span><Martini size={24} /></span><div><strong>RIBLUE</strong><small>Gestión de coctelería</small></div></div>
+      <h1>Iniciar sesión</h1>
+      {error && <p className="rib-error" role="alert">{error}</p>}
+      <label>Correo electrónico<input name="email" type="email" autoComplete="username" required /></label>
+      <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
+      <button disabled={busy} className="rib-primary">{busy ? 'Entrando…' : 'Entrar'}</button>
+    </form>
+  </main>;
 }
-export default Login; 

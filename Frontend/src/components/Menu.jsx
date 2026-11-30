@@ -1,57 +1,51 @@
-import React from 'react';// Importamos React
-import { Link, Outlet } from 'react-router-dom';// Importamos Link y Outlet de react-router-dom para la navegación dinámica
-import { Home, Package, Folder, Users, ShoppingCart, LogOut, LayoutGrid } from 'lucide-react';// Importamos los iconos de la interfaz
-import './Menu.css';// Importamos los estilos del menú
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Package, Tags, Layers, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Martini, PanelLeft, Contact } from 'lucide-react';
+import { api } from '../api';
 
-export default function Menu() {
-  return (
-    <div className="layout-container">
-      {/* ===== BARRA LATERAL FIJA ===== */}
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <LayoutGrid size={24} />
-          <div>
-            <div className="brand-title">RIBLUE</div>
-            <div className="brand-subtitle">Gestión de Coctelería</div>
-          </div>
-        </div>
+const pages = [
+  ['inicio', 'Inicio', LayoutGrid],
+  ['productos', 'Productos', Package],
+  ['categorias', 'Categorías', Tags],
+  ['tipos', 'Tipos', Layers],
+  ['ventas', 'Ventas', ShoppingCart],
+  ['clientes', 'Clientes', Users],
+  ['proveedores', 'Proveedores', Truck],
+];
 
-        <nav className="sidebar-nav">
-          <div className="nav-section-label">Menú Principal</div>
-          <ul className="nav-list">
-            <li>
-              <Link to="/categorias" className="nav-item">
-                <Folder size={18} /> Categorías
-              </Link>
-            </li>
-            <li>
-              <Link to="/clientes" className="nav-item">
-                <Users size={18} /> Clientes
-              </Link>
-            </li>
-            <li>
-              <Link to="/ventas" className="nav-item">
-                <ShoppingCart size={18} /> Ventas
-              </Link>
-            </li>
-          </ul>
-        </nav>
-      </aside>
+export default function Menu({ user, onLogout }) {
+  const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
+  const [error, setError] = useState('');
+  const { pathname } = useLocation();
+  const home = pathname === '/inicio';
+  async function logout() {
+    try { await api('salir', 'POST'); onLogout(); }
+    catch (err) { setError(err.message); }
+  }
+  const link = ([path, title, Icon]) => <NavLink key={path} to={'/' + path} onClick={() => {
+    if (window.matchMedia('(max-width: 760px)').matches) setOpen(false);
+  }}><Icon size={19} />{title}</NavLink>;
 
-      {/* ===== ÁREA PRINCIPAL ===== */}
-      <main className="main-wrapper">
-        <header className="top-header">
-          <h1>Panel de Control</h1>
-          <button className="logout-btn">
-            <LogOut size={14} /> Cerrar sesión
-          </button>
-        </header>
-
-        {/* AQUÍ SE INYECTAN DINÁMICAMENTE CLIENTES, CATEGORÍAS O VENTAS */}
-        <section className="content-area">
-          <Outlet /> 
-        </section>
-      </main>
-    </div>
-  );
+  return <div className={'rib-shell' + (open ? ' rib-open' : '')}>
+    {open && <aside className="rib-sidebar" id="rib-navigation">
+      <div className="rib-brand"><span><Martini size={23} /></span><div><strong>RIBLUE</strong><small>Gestión de coctelería</small></div></div>
+      <nav aria-label="Menú principal">
+        <h2>Menú principal</h2>
+        {pages.map(link)}
+        {user.rol === 'Administrador' && <><h2>Administración</h2>{link(['empleados', 'Empleados', Contact])}</>}
+      </nav>
+      <footer>Sistema administrativo</footer>
+    </aside>}
+    <main className="rib-main">
+      <header className="rib-header">
+        <button className="rib-toggle" aria-label="Alternar menú" aria-expanded={open} aria-controls="rib-navigation" onClick={() => setOpen(!open)}><PanelLeft size={20} /></button>
+        <div><h1>{home ? 'Panel principal' : pages.find(([key]) => pathname === '/' + key)?.[1] || 'Empleados'}</h1>
+          {home && <p>Resumen general del negocio</p>}</div>
+        <div className="rib-account"><span>{user.nombre[0].toUpperCase()}</span><b>{user.nombre}</b></div>
+        <button className="rib-logout" onClick={logout}><LogOut size={18} /> Cerrar sesión</button>
+      </header>
+      {error && <p className="rib-error" role="alert">{error}</p>}
+      <div className="rib-content"><Outlet /></div>
+    </main>
+  </div>;
 }
