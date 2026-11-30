@@ -22,7 +22,8 @@ export default function FormularioProducto({ error, busy, mostrarModal, onClose,
 
   // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input.
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(previous => ({ ...previous, [name]: name === 'nombre' ? value.toUpperCase() : value }));
   };
 
   // Envía los datos del formulario al componente padre al hacer submit.

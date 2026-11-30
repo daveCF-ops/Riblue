@@ -1,3 +1,4 @@
+import { formatPhone } from '../../fields';
 
 import React, { useState, useEffect } from 'react'; // Importa React y los hooks necesarios.
 import '../Categorias.css'; // Reutiliza los estilos de Categorias.
@@ -22,7 +23,10 @@ export default function FormularioProveedor({ error, busy, mostrarModal, onClose
 
   // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input.
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    const normalized = name === 'telefono' ? formatPhone(value)
+      : ['empresa', 'contacto', 'ciudad'].includes(name) ? value.toUpperCase() : value;
+    setFormData(previous => ({ ...previous, [name]: normalized }));
   };
 
   const handleSubmit = (e) => {
@@ -58,7 +62,7 @@ export default function FormularioProveedor({ error, busy, mostrarModal, onClose
           {/* Datos de contacto: teléfono, correo y ciudad. */}
           <div className="form-group">
             <label>Teléfono</label>
-            <input name="telefono" value={formData.telefono} onChange={handleChange} placeholder="Ej. 555-999-888" />
+            <input name="telefono" type="tel" inputMode="numeric" required pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}" value={formatPhone(formData.telefono)} onChange={handleChange} placeholder="Ej. 555-555-5555" />
           </div>
 
           <div className="form-group">

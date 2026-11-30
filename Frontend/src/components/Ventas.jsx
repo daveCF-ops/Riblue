@@ -1,11 +1,14 @@
+import AutorizarBaja from './Modals/AutorizarBaja';
 import { useRecords } from '../api';
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react'; // Importa React y useState para manejar estados.
 import { Plus, Trash2 } from 'lucide-react'; // Importa los iconos de agregar y eliminar.
 import FormularioVenta from './Modals/FormularioVenta'; // Importa el formulario para registrar ventas.
 import './Ventas.css'; // Importa los estilos CSS.
 
 function Ventas() {
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
   const { rows: ventas, error, busy, change } = useRecords('ventas');
   const { rows: clientes } = useRecords('clientes');
   const { rows: categorias } = useRecords('categorias');
@@ -20,14 +23,20 @@ function Ventas() {
   const handleGuardarVenta = async data => {
     if (await change('POST', null, data)) cerrar();
   };
+  const [approvalId, setApprovalId] = useState(null);
   const handleEliminarVenta = async id => {
-    if (window.confirm('¿Cancelar esta venta y devolver las unidades a inventario?')) {
-      await change('PATCH', id, { estado: 'Cancelada' });
+    if (!admin) return setApprovalId(id);
+    if (window.confirm('¿Eliminar esta venta? Si sigue activa, se devolverán las unidades al inventario.')) {
+      await change('DELETE', id);
     }
   };
 
   return (
     <div className="venta-container"> {/* Contenedor principal de la sección de ventas. */}
+      {approvalId !== null && <AutorizarBaja title="Eliminar venta" busy={busy} error={error}
+        onClose={() => setApprovalId(null)} onApprove={async credentials => {
+          if (await change('DELETE', approvalId, credentials)) setApprovalId(null);
+        }} />}
       {error && <p className="rib-error" role="alert">{error}</p>}
       <div className="venta-header">
         <h2>Gestión de Ventas</h2>
@@ -67,7 +76,7 @@ function Ventas() {
                     <button
                       className="btn-accion btn-eliminar"
                       onClick={() => handleEliminarVenta(venta.id_venta)} // Elimina la venta seleccionada.
-                      title="Cancelar venta" disabled={busy || venta.estado === "Cancelada"}
+                      title="Eliminar venta" aria-label="Eliminar venta" disabled={busy}
                     >
                       <Trash2 size={16} /> {/* Muestra el icono de eliminar. */}
                     </button>

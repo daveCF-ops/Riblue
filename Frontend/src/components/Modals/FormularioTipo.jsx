@@ -22,7 +22,8 @@ export default function FormularioTipo({ error, busy, mostrarModal, onClose, onS
 
   // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input o textarea.
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(previous => ({ ...previous, [name]: name === 'nombre' ? value.toUpperCase() : value }));
   };
 
   // Envía los datos del formulario al componente padre al hacer submit.

@@ -106,7 +106,7 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
                 <option value="">Sin cliente</option>
                 {clientes.map((cli) => ( // Recorre la lista de clientes.
                   <option key={cli.id_cliente} value={cli.id_cliente}> {/* Crea una opción por cada cliente. */}
-                    {cli.nombre}
+                    {[cli.nombre, cli.apellido].filter(Boolean).join(' ')}
                   </option>
                 ))}
               </select>

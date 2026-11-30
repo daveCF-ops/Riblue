@@ -1,5 +1,5 @@
 import { useRecords } from '../api';
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 /* eslint-disable */
 import React, { useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
@@ -9,10 +9,12 @@ import DetallePedido from './Modals/DetallePedido'; // Importa el modal de detal
 import './Proveedores.css';
 
 function Proveedores() {
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
   const { rows: proveedores, error, busy, change } = useRecords('proveedores');
   
   const [params, setParams] = useSearchParams();
-  const [mostrarModal, setMostrarModal] = useState(() => params.has('nuevo'));
+  const [mostrarModal, setMostrarModal] = useState(() => admin && params.has('nuevo'));
   const cerrarModal = () => { setMostrarModal(false); if (params.has('nuevo')) setParams({}, { replace: true }); };
   const [proveedorEditando, setProveedorEditando] = useState(null);
   const [pedidoDetalle, setPedidoDetalle] = useState(null);
@@ -43,12 +45,12 @@ function Proveedores() {
       <div className="proveedor-header">
         <h2>Gestión de Proveedores</h2>
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button className="btn-agregar" onClick={abrirModalCrear} style={{ background: '#fff', color: '#2563eb', border: '1px solid #2563eb' }}>
+          {admin && <button className="btn-agregar" onClick={abrirModalCrear} style={{ background: '#fff', color: '#2563eb', border: '1px solid #2563eb' }}>
             <Plus size={18} /> Nuevo Proveedor
-          </button>
-          <button className="btn-agregar" onClick={() => setMostrarModalPedido(true)}>
+          </button>}
+          {admin && <button className="btn-agregar" onClick={() => setMostrarModalPedido(true)}>
             <Plus size={18} /> Registrar Pedido
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -65,8 +67,8 @@ function Proveedores() {
                 <td>{p.contacto}</td>
                 <td>{p.telefono}</td>
                 <td className="acciones">
-                  <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>
-                  <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>
+                  {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>}
+                  {admin && <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>}
                 </td>
               </tr>
             ))}
@@ -114,7 +116,7 @@ function Proveedores() {
                 >
                   Ver detalles
                 </button>
-                {pedido.estado === 'En tránsito' && <div className="rib-actions">
+                {admin && pedido.estado === 'En tránsito' && <div className="rib-actions">
                   <button disabled={orders.busy} onClick={() => orders.change('PATCH', pedido.id, { estado: 'Recibido' })}>Marcar recibido</button>
                   <button disabled={orders.busy} onClick={() => orders.change('PATCH', pedido.id, { estado: 'Cancelado' })}>Cancelar pedido</button>
                 </div>}

@@ -25,7 +25,7 @@ function FormularioCategoria({ error, busy, mostrarModal, onClose, onSave, categ
     const { name, value } = e.target; // Obtiene el nombre y el valor del campo modificado.
     setFormData((prev) => ({ // Actualiza los datos del formulario.
       ...prev, // Conserva los valores anteriores.
-      [name]: value // Actualiza el campo que cambió.
+      [name]: (['nombre', 'apellido', 'empresa', 'contacto', 'ciudad'].includes(name) ? value.toUpperCase() : value) // Actualiza el campo que cambió.
     }));
   };
 
@@ -34,7 +34,6 @@ function FormularioCategoria({ error, busy, mostrarModal, onClose, onSave, categ
     if (!formData.nombre.trim()) return; // Evita guardar si el nombre está vacío.
 
     onSave(formData); // Envía los datos para guardarlos.
-    onClose(); // Cierra el formulario después de guardar.
   };
 
   return (

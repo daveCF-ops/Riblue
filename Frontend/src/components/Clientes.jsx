@@ -1,5 +1,6 @@
+import AutorizarBaja from './Modals/AutorizarBaja';
 import { useRecords } from '../api';
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 /* eslint-disable */
 import React, { useState } from 'react'; // Importa React y useState para manejar estados.
 import { Edit, Plus, Trash2 } from 'lucide-react'; // Importa los iconos de editar, agregar y eliminar.
@@ -7,6 +8,8 @@ import FormularioCliente from './Modals/FormularioCliente'; // Importa el formul
 import './Clientes.css'; // Importa los estilos CSS.
 
 function Clientes() {
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
   // Estado inicial con UN SOLO cliente por defecto
   const { rows: clientes, error, busy, change } = useRecords('clientes');
 
@@ -28,12 +31,18 @@ function Clientes() {
   const handleGuardar = async data => {
     if (await change(clienteEditando ? 'PUT' : 'POST', clienteEditando?.id_cliente, data)) cerrarModal();
   };
+  const [approvalId, setApprovalId] = useState(null);
   const handleEliminar = async id => {
+    if (!admin) return setApprovalId(id);
     if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
   };
 
   return (
     <div className="cliente-container"> {/* Contenedor principal de la sección. */}
+      {approvalId !== null && <AutorizarBaja title="Eliminar cliente" busy={busy} error={error}
+        onClose={() => setApprovalId(null)} onApprove={async credentials => {
+          if (await change('DELETE', approvalId, credentials)) setApprovalId(null);
+        }} />}
       {error && <p className="rib-error" role="alert">{error}</p>}
       {busy && <p role="status">Cargando…</p>}
       <div className="cliente-header">
@@ -59,19 +68,19 @@ function Clientes() {
             {clientes.map((cliente) => ( // Recorre la lista para mostrar cada cliente.
               <tr key={cliente.id_cliente}> {/* Crea una fila identificada por el ID del cliente. */}
                 <td>#{cliente.id_cliente}</td> {/* Muestra el identificador. */}
-                <td>{cliente.nombre}</td> {/* Muestra el nombre. */}
+                <td>{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}</td> {/* Muestra el nombre. */}
                 <td>{cliente.email}</td> {/* Muestra el correo electrónico. */}
                 <td>{cliente.telefono || '-'}</td> {/* Muestra el teléfono o un guion si está vacío. */}
                 <td>{cliente.empresa || '-'}</td> {/* Muestra la empresa o un guion si está vacía. */}
                 <td>
                   <div className="tabla-acciones"> {/* Contenedor de los botones de acciones. */}
-                    <button
+                    {admin && <button
                       className="btn-accion btn-editar"
                       onClick={() => abrirModalEditar(cliente)} // Abre el formulario con los datos del cliente.
                       title="Editar"
                     >
                       <Edit size={16} /> {/* Muestra el icono de editar. */}
-                    </button>
+                    </button>}
                     <button
                       className="btn-accion btn-eliminar"
                       onClick={() => handleEliminar(cliente.id_cliente)} // Elimina el cliente seleccionado.

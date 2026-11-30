@@ -1,10 +1,11 @@
+import { formatPhone } from '../../fields';
 
 import React, { useState, useEffect } from 'react'; // Importa React y las funciones para manejar estados y efectos.
 import { X } from 'lucide-react'; // Importa el icono para cerrar el formulario.
 
 function FormularioCliente({ error, busy, mostrarModal, onClose, onSave, clienteEditando }) { // Recibe las propiedades del componente.
   const [formData, setFormData] = useState({ // Estado que almacena los datos del formulario.
-    nombre: '',
+    nombre: '', apellido: '',
     email: '',
     telefono: '',
     empresa: ''
@@ -13,13 +14,13 @@ function FormularioCliente({ error, busy, mostrarModal, onClose, onSave, cliente
   useEffect(() => { // Ejecuta acciones cuando cambia el cliente o se abre el modal.
     if (clienteEditando) { // Comprueba si se está editando un cliente.
       setFormData({
-        nombre: clienteEditando.nombre || '', // Carga el nombre del cliente.
+        nombre: clienteEditando.nombre || '', apellido: clienteEditando.apellido || '', // Carga el nombre del cliente.
         email: clienteEditando.email || '', // Carga el correo electrónico.
         telefono: clienteEditando.telefono || '', // Carga el teléfono.
         empresa: clienteEditando.empresa || '' // Carga el nombre de la empresa.
       });
     } else {
-      setFormData({ nombre: '', email: '', telefono: '', empresa: '' }); // Limpia los campos para crear un cliente nuevo.
+      setFormData({ nombre: '', apellido: '', email: '', telefono: '', empresa: '' }); // Limpia los campos para crear un cliente nuevo.
     }
   }, [clienteEditando, mostrarModal]); // Se ejecuta cuando cambia alguna de estas propiedades.
 
@@ -29,7 +30,7 @@ function FormularioCliente({ error, busy, mostrarModal, onClose, onSave, cliente
     const { name, value } = e.target; // Obtiene el nombre y el valor del campo modificado.
     setFormData((prev) => ({ // Actualiza los datos del formulario.
       ...prev, // Conserva los valores anteriores.
-      [name]: value // Actualiza el campo que cambió.
+      [name]: name === 'telefono' ? formatPhone(value) : (['nombre', 'apellido', 'empresa', 'contacto', 'ciudad'].includes(name) ? value.toUpperCase() : value) // Actualiza el campo que cambió.
     }));
   };
 
@@ -38,7 +39,6 @@ function FormularioCliente({ error, busy, mostrarModal, onClose, onSave, cliente
     if (!formData.nombre.trim()) return; // Evita guardar si el nombre está vacío.
 
     onSave(formData); // Envía los datos para guardarlos.
-    onClose(); // Cierra el formulario después de guardar.
   };
 
   return (
@@ -62,8 +62,13 @@ function FormularioCliente({ error, busy, mostrarModal, onClose, onSave, cliente
               value={formData.nombre} // Muestra el nombre almacenado en el estado.
               onChange={handleChange} // Detecta cuando el usuario escribe.
               required // Hace obligatorio este campo.
-              placeholder="Ej. Carlos Mendoza" // Muestra un ejemplo dentro del campo.
+              placeholder="Ej. Carlos" // Muestra un ejemplo dentro del campo.
             />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="apellido">Apellido *</label>
+            <input id="apellido" name="apellido" value={formData.apellido} onChange={handleChange} required maxLength={500} />
           </div>
 
           <div className="form-group">
@@ -82,12 +87,11 @@ function FormularioCliente({ error, busy, mostrarModal, onClose, onSave, cliente
           <div className="form-group">
             <label htmlFor="telefono">Teléfono</label> {/* Etiqueta del campo teléfono. */}
             <input
-              type="tel"
               id="telefono"
-              name="telefono"
-              value={formData.telefono} // Muestra el teléfono almacenado.
+              name="telefono" type="tel" inputMode="numeric" required pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
+              value={formatPhone(formData.telefono)} // Muestra el teléfono almacenado.
               onChange={handleChange} // Detecta los cambios en el campo.
-              placeholder="555-0100" // Muestra un ejemplo de teléfono.
+              placeholder="555-555-5555" // Muestra un ejemplo de teléfono.
             />
           </div>
 

@@ -1,5 +1,5 @@
 import { useRecords } from '../api';
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 /* eslint-disable */
 import React, { useState } from 'react'; // Importa React y useState para manejar estados.
 import { Edit, Plus, Trash2 } from 'lucide-react'; // Importa los iconos de editar, agregar y eliminar.
@@ -7,10 +7,12 @@ import FormularioCategoria from './Modals/FormularioCategoria'; // Importa el fo
 import './Categorias.css'; // Importa los estilos CSS.
 
 function Categorias() {
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
   const { rows: categorias, error, busy, change } = useRecords('categorias');
 
   const [params, setParams] = useSearchParams();
-  const [mostrarModal, setMostrarModal] = useState(() => params.has('nuevo'));
+  const [mostrarModal, setMostrarModal] = useState(() => admin && params.has('nuevo'));
   const cerrarModal = () => { setMostrarModal(false); if (params.has('nuevo')) setParams({}, { replace: true }); }; // Controla si se muestra el formulario.
   const [categoriaEditando, setCategoriaEditando] = useState(null); // Guarda la categoría que se está editando.
 
@@ -37,9 +39,9 @@ function Categorias() {
       {busy && <p role="status">Cargando…</p>}
       <div className="categoria-header">
         <h2>Gestión de Categorías</h2>
-        <button className="btn-agregar" onClick={abrirModalCrear}> {/* Botón para agregar una categoría. */}
+        {admin && <button className="btn-agregar" onClick={abrirModalCrear}> {/* Botón para agregar una categoría. */}
           <Plus size={18} /> Nueva Categoría
-        </button>
+        </button>}
       </div>
 
       <div className="categoria-grid">
@@ -51,20 +53,20 @@ function Categorias() {
               <p>{categoria.descripcion || 'Sin descripción'}</p> {/* Muestra la descripción o un texto alternativo. */}
             </div>
             <div className="categoria-card-actions">
-              <button
+              {admin && <button
                 className="btn-accion btn-editar"
                 onClick={() => abrirModalEditar(categoria)} // Abre el formulario para editar.
                 title="Editar"
               >
                 <Edit size={16} />
-              </button>
-              <button
+              </button>}
+              {admin && <button
                 className="btn-accion btn-eliminar"
                 onClick={() => handleEliminar(categoria.id_categoria)} // Elimina la categoría seleccionada.
                 title="Eliminar"
               >
                 <Trash2 size={16} />
-              </button>
+              </button>}
             </div>
           </div>
         ))}

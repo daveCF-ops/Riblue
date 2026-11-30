@@ -45,7 +45,7 @@ export default function Menu({ user, onLogout }) {
         <button className="rib-logout" onClick={logout}><LogOut size={18} /> Cerrar sesión</button>
       </header>
       {error && <p className="rib-error" role="alert">{error}</p>}
-      <div className="rib-content"><Outlet /></div>
+      <div className="rib-content"><Outlet context={user} /></div>
     </main>
   </div>;
 }

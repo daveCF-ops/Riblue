@@ -1,11 +1,13 @@
 import { useRecords } from '../api';
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import React, { useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
 import FormularioProducto from './Modals/FormularioProducto';
 import './Productos.css';
 
 function Productos() {
+  const { rol } = useOutletContext();
+  const admin = rol === "Administrador";
   // Estado que almacena la lista de productos (inicia con uno de ejemplo)
   const { rows: productos, error, busy, change } = useRecords('productos');
   const { rows: categorias } = useRecords('categorias');
@@ -13,7 +15,7 @@ function Productos() {
   
   // Estados para controlar el modal
   const [params, setParams] = useSearchParams();
-  const [mostrarModal, setMostrarModal] = useState(() => params.has('nuevo'));
+  const [mostrarModal, setMostrarModal] = useState(() => admin && params.has('nuevo'));
   const cerrarModal = () => { setMostrarModal(false); if (params.has('nuevo')) setParams({}, { replace: true }); };
   const [productoEditando, setProductoEditando] = useState(null);
 
@@ -45,9 +47,9 @@ function Productos() {
       {/* Encabezado de la pantalla */}
       <div className="producto-header">
         <h2>Gestión de Productos</h2>
-        <button className="btn-agregar" onClick={abrirModalCrear}>
+        {admin && <button className="btn-agregar" onClick={abrirModalCrear}>
           <Plus size={18} /> Nuevo Producto
-        </button>
+        </button>}
       </div>
 
       {/* Tabla de productos */}
@@ -71,8 +73,8 @@ function Productos() {
                   <td>${p.precio}</td>
                   <td>{p.stock}</td>
                   <td className="acciones">
-                    <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>
-                    <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>
+                    {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>}
+                    {admin && <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>}
                   </td>
                 </tr>
               ))

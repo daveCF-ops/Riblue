@@ -14,7 +14,8 @@ export default function Empleados() {
     <div className="rib-card-heading"><h2>Gestión de empleados</h2><button className="rib-primary" onClick={() => setEditing({ activo: 1 })}>Nuevo empleado</button></div>
     {error && <p className="rib-error" role="alert">{error}</p>}
     {editing && <form className="rib-employee-form" key={editing.id || 'nuevo'} onSubmit={save}>
-      <label>Nombre<input required name="nombre" defaultValue={editing.nombre} /></label>
+      <label>Nombre<input required name="nombre" maxLength={500} defaultValue={editing.nombre}
+        onChange={event => { event.currentTarget.value = event.currentTarget.value.toUpperCase(); }} /></label>
       <label>Correo<input required type="email" name="email" defaultValue={editing.email} /></label>
       <label>Contraseña<input name="password" type="password" autoComplete="new-password" minLength={12} required={!editing.id} placeholder={editing.id ? 'Dejar en blanco para conservarla' : 'Mínimo 12 caracteres'} /></label>
       <label>Rol<select name="rol" defaultValue={editing.rol || 'Empleado'}><option>Empleado</option><option>Administrador</option></select></label>

@@ -67,7 +67,7 @@ export default function Inicio({ user }) {
         </section>
         <div className="rib-side-cards">
           <section className="rib-card rib-shortcuts"><h3>Accesos rápidos</h3>
-            {shortcuts.map(([to, label, Icon]) => <Link to={to} key={to}><Icon size={19} /> {label}</Link>)}
+            {shortcuts.filter(([to]) => user.rol === 'Administrador' || to !== '/productos?nuevo').map(([to, label, Icon]) => <Link to={to} key={to}><Icon size={19} /> {label}</Link>)}
           </section>
           <section className="rib-card"><h3>Por agotarse</h3>
             {data.stockBajo.length ? <ul className="rib-stock">{data.stockBajo.map(p => <li key={p.id}>
