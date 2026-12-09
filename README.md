@@ -1,38 +1,34 @@
-# Riblue con MySQL
+# Riblue con base relacional
 
-## Preparar MySQL
+Esta versión adapta el esquema del SQL original para MariaDB de XAMPP o MySQL. Usa tablas propias para clientes, proveedores, categorías, productos, ventas, pedidos y sus detalles. `usuarios` contiene las credenciales y se relaciona con `empleados` y `roles`. No requiere la tabla anterior `registros`.
 
-Usa Node.js 22.13 o superior y un servidor MySQL 8. En MySQL Workbench, ejecuta:
+## Actualizar sin reemplazar la base anterior
 
-```sql
-CREATE DATABASE IF NOT EXISTS riblue
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-```
+1. Detén el frontend y backend de la versión anterior. Descomprime este ZIP en una carpeta nueva.
+2. En phpMyAdmin, ejecuta:
 
-En PowerShell, abre la carpeta del proyecto.
+   ```sql
+   CREATE DATABASE IF NOT EXISTS riblue_app
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-```powershell
-cd Backend
-Copy-Item .env.example .env
-npm install
-```
+3. En PowerShell, dentro de `Backend`, ejecuta `Copy-Item .env.example .env` y abre el archivo con `notepad .env`. Usa las mismas credenciales de MySQL que ya te funcionaban y deja `MYSQL_DATABASE=riblue_app`. Después ejecuta `npm ci`.
+4. Para copiar cuentas y datos de la versión que tenía `registros` en `riblue`, ejecuta antes de iniciar el servidor:
 
-Edita `Backend/.env`. En `MYSQL_USER` y `MYSQL_PASSWORD`, escribe las credenciales que usas en MySQL. En `RIBLUE_ADMIN_PASSWORD`, define una contraseña de al menos 12 caracteres para la primera cuenta administrativa. Si la contraseña contiene espacios o `#`, escríbela entre comillas en el archivo. El backend crea sus tablas al iniciar.
+   ```powershell
+   npm run migrate -- mysql riblue
+   ```
 
-## Conservar los registros anteriores
+   Si tu única copia anterior es SQLite, usa `npm run migrate -- sqlite "C:\ruta\riblue.sqlite"` en su lugar. Elige solo la fuente que contenga tus datos más recientes. Conserva los archivos auxiliares de SQLite junto al original. El importador conserva los identificadores de entidades y las credenciales, y pide un destino sin datos operativos para evitar mezclar dos conjuntos. Los registros históricos y sus detalles se mantienen vinculados.
 
-Para importar los datos, detén el backend anterior y ejecuta este comando antes del primer inicio, desde `Backend`. Usa la ruta real al archivo original y conserva sus archivos auxiliares en la misma carpeta mientras haces la copia.
+   Si empiezas desde cero, omite la migración y define `RIBLUE_ADMIN_EMAIL` y `RIBLUE_ADMIN_PASSWORD` (mínimo 12 caracteres) en `.env`. El servidor crea sus propias tablas cuando arranca. No importes el SQL antiguo sobre `riblue_app`.
 
-```powershell
-npm run migrate -- "C:\ruta\al\Backend\riblue.sqlite"
-```
+5. En `Backend` ejecuta `npm start`. En otra terminal, dentro de `Frontend`, ejecuta `npm ci` y `npm run dev`. Abre la URL que aparezca en Vite.
 
-La importación conserva folios, IDs, cuentas y contraseñas, y abre la base original en modo de lectura. Usa una base MySQL vacía. Los clientes antiguos conservan su nombre completo en el campo original hasta editar su ficha, donde se captura el apellido por separado. Tras migrar, inicia sesión con tu cuenta anterior.
+## Catálogo y bajas
 
-## Iniciar Riblue
-
-Desde `Backend`, ejecuta `npm start`. En otra terminal, desde la carpeta `Frontend`, ejecuta `npm ci` y luego `npm run dev`. Abre la dirección que muestra Vite. Si cambias el puerto del backend también debes actualizar el proxy en `Frontend/vite.config.js`.
-
-## Permisos
-
-El empleado consulta los módulos operativos y puede registrar clientes y ventas y marcar ventas como entregadas. Para eliminar clientes o ventas debe intervenir un administrador activo, que captura su correo y contraseña en el formulario de autorización. La autorización se verifica para cada operación. Al eliminar una venta activa se devuelve el inventario en la misma transacción. El backend comprueba los permisos también cuando se invoca la API directamente.
+- Usa **Tipo** para distinguir producto físico, servicio y kit. La **Categoría** indica la familia a la que pertenece. Por ejemplo, una cata puede ser de tipo Servicio y categoría Degustaciones. Los servicios no descuentan existencias. Productos físicos y kits sí.
+- El administrador puede ver registros inactivos y reactivar clientes, proveedores, categorías, productos y empleados. Los empleados ven los registros activos que les corresponden.
+- La baja de una venta la cancela y repone existencias una sola vez. Se conserva la venta y su detalle en el historial administrativo. Una venta dada de baja no se reactiva.
+- El usuario empleado registra ventas y clientes. Para dar de baja un cliente o venta, un administrador debe autorizarlo con su cuenta.
+- Para migrar desde SQLite, usa Node.js 22.13 o superior.

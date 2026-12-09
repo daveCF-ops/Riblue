@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Package, Tags, Layers, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Martini, PanelLeft, Contact } from 'lucide-react';
+import { Package, Tags, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Martini, PanelLeft, Contact } from 'lucide-react';
 import { api } from '../api';
 
 const pages = [
   ['inicio', 'Inicio', LayoutGrid],
   ['productos', 'Productos', Package],
   ['categorias', 'Categorías', Tags],
-  ['tipos', 'Tipos', Layers],
   ['ventas', 'Ventas', ShoppingCart],
   ['clientes', 'Clientes', Users],
   ['proveedores', 'Proveedores', Truck],

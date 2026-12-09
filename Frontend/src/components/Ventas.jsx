@@ -1,8 +1,12 @@
+import CatalogFilters from './CatalogFilters';
+import CatalogSections from './CatalogSections';
+import useCatalog from './useCatalog';
 import AutorizarBaja from './Modals/AutorizarBaja';
 import { useRecords } from '../api';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
-import React, { useState } from 'react'; // Importa React y useState para manejar estados.
-import { Plus, Trash2 } from 'lucide-react'; // Importa los iconos de agregar y eliminar.
+import { useState } from 'react';
+import { PackageCheck, Plus, Trash2 } from 'lucide-react'; // Importa los iconos de agregar y eliminar.
+import { formatMoney } from '../fields';
 import FormularioVenta from './Modals/FormularioVenta'; // Importa el formulario para registrar ventas.
 import './Ventas.css'; // Importa los estilos CSS.
 
@@ -13,8 +17,8 @@ function Ventas() {
   const { rows: clientes } = useRecords('clientes');
   const { rows: categorias } = useRecords('categorias');
   const { rows: tipos } = useRecords('tipos');
-  const catalog = useRecords('productos');
-  const productos = catalog.rows.map(p => ({
+  const { rows: productRows } = useRecords('productos');
+  const productos = productRows.filter(p => p.activo && categorias.some(c => c.activo && c.id_categoria === p.id_categoria)).map(p => ({
     ...p, id_producto: p.id, categoria_nombre: p.categoria, tipo: tipos.find(t => t.id === p.id_tipo)?.nombre,
   }));
   const [params, setParams] = useSearchParams();
@@ -31,6 +35,17 @@ function Ventas() {
     }
   };
 
+  const catalog = useCatalog(ventas, v => [`#${v.id_venta}`, v.cliente_nombre, v.metodo_pago, v.activo ? v.estado : 'Inactiva',
+    new Date(v.fecha).toLocaleString("es-MX"), formatMoney(v.total)], [
+    { key: 'id', label: 'Folio', value: v => v.id_venta },
+    { key: 'date', label: 'Fecha de venta', value: v => v.fecha },
+    { key: 'client', label: 'Cliente', value: v => v.cliente_nombre },
+    { key: 'total', label: 'Total', value: v => v.total },
+  ]);
+  const [paymentFilter, setPaymentFilter] = useState('');
+  const results = catalog.results.filter(venta =>
+    !paymentFilter || venta.metodo_pago === paymentFilter);
+
   return (
     <div className="venta-container"> {/* Contenedor principal de la sección de ventas. */}
       {approvalId !== null && <AutorizarBaja title="Eliminar venta" busy={busy} error={error}
@@ -38,13 +53,25 @@ function Ventas() {
           if (await change('DELETE', approvalId, credentials)) setApprovalId(null);
         }} />}
       {error && <p className="rib-error" role="alert">{error}</p>}
-      <div className="venta-header">
+      <div className="venta-header catalog-header">
         <h2>Gestión de Ventas</h2>
         <button className="btn-agregar" onClick={() => setMostrarModal(true)}> {/* Abre el formulario para registrar una venta. */}
           <Plus size={18} /> Nueva Venta
         </button>
       </div>
 
+      <div className="catalog-toolbar">
+        {admin && <CatalogSections catalog={catalog} />}
+        <CatalogFilters catalog={catalog} placeholder="Buscar ventas">
+          <select aria-label="Método de pago" value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}>
+            <option value="">Todos los métodos</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Tarjeta">Tarjeta</option>
+            <option value="Transferencia">Transferencia</option>
+          </select>
+        </CatalogFilters>
+      </div>
+      {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
       <div className="venta-tabla-wrapper"> {/* Contenedor de la tabla de ventas. */}
         <table className="tabla-ventas"> {/* Tabla donde se muestra el historial de ventas. */}
           <thead> {/* Encabezado de la tabla. */}
@@ -58,7 +85,7 @@ function Ventas() {
             </tr>
           </thead>
           <tbody> {/* Contenido de la tabla. */}
-            {ventas.map((venta) => ( // Recorre el historial para mostrar cada venta.
+            {results.map((venta) => ( // Recorre el historial para mostrar cada venta.
               <tr key={venta.id_venta}> {/* Crea una fila identificada por el ID de la venta. */}
                 <td>#{venta.id_venta}</td> {/* Muestra el folio de la venta. */}
                 <td>{new Date(venta.fecha).toLocaleString("es-MX")}</td> {/* Muestra la fecha de la venta. */}
@@ -68,15 +95,18 @@ function Ventas() {
                     {venta.metodo_pago} {/* Muestra el método de pago utilizado. */}
                   </span>
                 </td>
-                <td><strong>${venta.total.toFixed(2)}</strong></td> {/* Muestra el total de la venta con dos decimales. */}
-                <td>{venta.estado}</td>
+                <td><strong>{formatMoney(venta.total)}</strong></td> {/* Muestra el total de la venta con dos decimales. */}
+                <td>{venta.activo ? venta.estado : 'Inactiva'}</td>
                 <td>
                   <div className="tabla-acciones">
-                    {venta.estado === "Registrada" && <button disabled={busy} onClick={() => change("PATCH", venta.id_venta, { estado: "Entregada" })}>Entregar</button>} {/* Contenedor del botón de acciones. */}
+                    {venta.activo === 1 && venta.estado === "Registrada" && <button className="btn-accion catalog-positive-action" title="Entregar" aria-label="Entregar"
+                      disabled={busy} onClick={() => change("PATCH", venta.id_venta, { estado: "Entregada" })}>
+                      <PackageCheck size={16} />
+                    </button>} {/* Contenedor del botón de acciones. */}
                     <button
                       className="btn-accion btn-eliminar"
                       onClick={() => handleEliminarVenta(venta.id_venta)} // Elimina la venta seleccionada.
-                      title="Eliminar venta" aria-label="Eliminar venta" disabled={busy}
+                      title="Eliminar venta" aria-label="Eliminar venta" disabled={busy || !venta.activo}
                     >
                       <Trash2 size={16} /> {/* Muestra el icono de eliminar. */}
                     </button>
@@ -92,9 +122,10 @@ function Ventas() {
         mostrarModal={mostrarModal} // Indica si el formulario está visible.
         onClose={cerrar} // Cierra el formulario.
         onSave={handleGuardarVenta} // Ejecuta la función para guardar la venta.
-        clientes={clientes} // Envía la lista de clientes al formulario.
-        categorias={categorias} // Envía la lista de categorías al formulario.
+        clientes={clientes.filter(c => c.activo)} // Envía la lista de clientes al formulario.
+        categorias={categorias.filter(c => c.activo)} // Envía la lista de categorías al formulario.
         productos={productos} // Envía la lista de productos al formulario.
+        tipos={tipos.filter(t => t.activo)}
       />
     </div>
   );

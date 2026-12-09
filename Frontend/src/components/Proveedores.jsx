@@ -1,3 +1,7 @@
+import CatalogFilters from './CatalogFilters';
+import CatalogSections from './CatalogSections';
+import RestoreButton from './RestoreButton';
+import useCatalog from './useCatalog';
 import { useRecords } from '../api';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 /* eslint-disable */
@@ -37,14 +41,24 @@ function Proveedores() {
     if (await orders.change('POST', null, data)) setMostrarModalPedido(false);
   };
 
+  const catalog = useCatalog(proveedores, p => [p.empresa, p.contacto, p.telefono, p.ciudad], [
+    { key: 'company', label: 'Empresa', value: p => p.empresa },
+    { key: 'contact', label: 'Contacto', value: p => p.contacto },
+    { key: 'city', label: 'Ciudad', value: p => p.ciudad },
+  ]);
+  const [city, setCity] = useState('');
+  const cities = [...new Set(proveedores.map(provider => provider.ciudad).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'es-MX'));
+  const results = catalog.results.filter(provider => !city || provider.ciudad === city);
+
   return (
     <div className="proveedor-container">
       {(error || orders.error) && <p className="rib-error" role="alert">{error || orders.error}</p>}
       {busy && <p role="status">Cargando…</p>}
       {/* ENCABEZADO CON DOS BOTONES */}
-      <div className="proveedor-header">
+      <div className="proveedor-header catalog-header">
         <h2>Gestión de Proveedores</h2>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="catalog-actions">
           {admin && <button className="btn-agregar" onClick={abrirModalCrear} style={{ background: '#fff', color: '#2563eb', border: '1px solid #2563eb' }}>
             <Plus size={18} /> Nuevo Proveedor
           </button>}
@@ -54,22 +68,33 @@ function Proveedores() {
         </div>
       </div>
 
+      <div className="catalog-toolbar">
+        {admin && <CatalogSections catalog={catalog} />}
+        <CatalogFilters catalog={catalog} placeholder="Buscar proveedores">
+          <select aria-label="Ciudad" value={city} onChange={event => setCity(event.target.value)}>
+            <option value="">Todas las ciudades</option>
+            {cities.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </CatalogFilters>
+      </div>
+      {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
       {/* TABLA DE PROVEEDORES */}
       <div className="tabla-container">
         <table className="tabla-proveedores">
           <thead>
-            <tr><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Acciones</th></tr>
+            <tr><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Ciudad</th>{admin && <><th>Estado</th><th>Acciones</th></>}</tr>
           </thead>
           <tbody>
-            {proveedores.map((p) => (
+            {results.map((p) => (
               <tr key={p.id}>
                 <td>{p.empresa}</td>
                 <td>{p.contacto}</td>
                 <td>{p.telefono}</td>
-                <td className="acciones">
+                <td>{p.ciudad || '—'}</td>
+                {admin && <><td>{p.activo ? "Activo" : "Inactivo"}</td><td className="acciones">
                   {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>}
-                  {admin && <button className="btn-accion btn-eliminar" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button>}
-                </td>
+                  {p.activo ? <button className="btn-accion btn-eliminar" title="Desactivar proveedor" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button> : <RestoreButton disabled={busy} onClick={() => change("PATCH", p.id, { activo: true })} />}
+                </td></>}
               </tr>
             ))}
           </tbody>
@@ -139,7 +164,7 @@ function Proveedores() {
         mostrarModal={mostrarModalPedido}
         onClose={() => setMostrarModalPedido(false)}
         onSave={handleGuardarPedido}
-        proveedores={proveedores}
+        proveedores={proveedores.filter(p => p.activo)}
       />
 
       {/* MODAL DE DETALLES DEL PEDIDO */}

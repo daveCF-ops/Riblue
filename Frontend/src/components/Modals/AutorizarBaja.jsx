@@ -1,25 +1,32 @@
+import { X } from 'lucide-react';
+import '../Clientes.css';
+
 export default function AutorizarBaja({ title, busy, error, onClose, onApprove }) {
   return <div className="modal-overlay">
-    <form className="modal-content" role="dialog" aria-modal="true" aria-labelledby="approval-title"
-      onSubmit={event => {
+    <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="approval-title">
+      <div className="modal-header">
+        <h3 id="approval-title">{title}</h3>
+        <button type="button" className="btn-cerrar" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
+      </div>
+      <form className="cliente-form" onSubmit={event => {
         event.preventDefault();
         onApprove(Object.fromEntries(new FormData(event.currentTarget)));
       }}>
-      <h3 id="approval-title">{title}</h3>
-      <p>Un administrador debe autorizar esta operación con su cuenta.</p>
-      {error && <p role="alert" className="rib-error">{error}</p>}
-      <div className="form-group">
-        <label htmlFor="approval-email">Correo del administrador</label>
-        <input id="approval-email" name="adminEmail" type="email" autoComplete="off" maxLength={254} required />
-      </div>
-      <div className="form-group">
-        <label htmlFor="approval-password">Contraseña del administrador</label>
-        <input id="approval-password" name="adminPassword" type="password" autoComplete="off" maxLength={500} required />
-      </div>
-      <div className="modal-footer">
-        <button type="button" onClick={onClose}>Volver</button>
-        <button type="submit" disabled={busy}>Autorizar</button>
-      </div>
-    </form>
+        <p>Un administrador debe autorizar esta operación con su cuenta.</p>
+        {error && <p role="alert" className="rib-error">{error}</p>}
+        <div className="form-group">
+          <label htmlFor="approval-email">Correo del administrador *</label>
+          <input id="approval-email" name="adminEmail" type="email" autoComplete="off" maxLength={254} required />
+        </div>
+        <div className="form-group">
+          <label htmlFor="approval-password">Contraseña del administrador *</label>
+          <input id="approval-password" name="adminPassword" type="password" autoComplete="off" maxLength={500} required />
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn-cancelar" onClick={onClose}>Cancelar</button>
+          <button type="submit" className="btn-guardar" disabled={busy}>Autorizar</button>
+        </div>
+      </form>
+    </div>
   </div>;
 }

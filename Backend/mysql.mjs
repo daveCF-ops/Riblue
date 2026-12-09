@@ -6,8 +6,9 @@ export const pool = mysql.createPool({
   port: Number(process.env.MYSQL_PORT || 3306),
   user: process.env.MYSQL_USER || 'root',
   password: process.env.MYSQL_PASSWORD || '',
-  database: process.env.MYSQL_DATABASE || 'riblue',
+  database: process.env.MYSQL_DATABASE || 'riblue_app',
   charset: 'utf8mb4',
+  timezone: 'Z',
   connectionLimit: 10,
 });
 

@@ -5,7 +5,7 @@ import '../Categorias.css'; // Reutiliza los estilos de Categorias.
 export default function FormularioProducto({ error, busy, mostrarModal, onClose, onSave, productoEditando, categorias, tipos }) {
   // Estado único que agrupa todos los campos del formulario.
   const [formData, setFormData] = useState({
-    nombre: '', categoria: '', precio: '', stock: ''
+    nombre: '', id_categoria: '', precio: '', stock: ''
   });
 
   // Al abrir el modal, carga los datos del producto si se está editando; si no, limpia el formulario.
@@ -13,7 +13,7 @@ export default function FormularioProducto({ error, busy, mostrarModal, onClose,
     if (productoEditando) {
       setFormData(productoEditando);
     } else {
-      setFormData({ nombre: '', categoria: '', precio: '', stock: '' });
+      setFormData({ nombre: '', id_categoria: '', precio: '', stock: '' });
     }
   }, [productoEditando, mostrarModal]);
 
@@ -27,6 +27,8 @@ export default function FormularioProducto({ error, busy, mostrarModal, onClose,
   };
 
   // Envía los datos del formulario al componente padre al hacer submit.
+  const service = tipos.some(type => type.id === Number(formData.id_tipo) && type.codigo === 'servicio');
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onSave(formData);
@@ -52,16 +54,17 @@ export default function FormularioProducto({ error, busy, mostrarModal, onClose,
           
           <div className="form-group">
             <label>Categoría</label>
-            <select name="categoria" value={formData.categoria} onChange={handleChange} required>
+            <select name="id_categoria" value={formData.id_categoria || ""} onChange={handleChange} required>
               <option value="">Seleccionar categoría</option>
-              {categorias.map(c => <option key={c.id_categoria}>{c.nombre}</option>)}
+              {categorias.filter(c => c.activo).map(c => <option key={c.id_categoria} value={c.id_categoria}>{c.nombre}</option>)}
             </select>
           </div>
           <div className="form-group">
             <label>Tipo</label>
-            <select name="id_tipo" value={formData.id_tipo || ''} onChange={handleChange}>
-              <option value="">Sin tipo</option>
-              {tipos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            <small>La categoría agrupa ofertas relacionadas. Solo los servicios quedan sin control de existencias.</small>
+            <select name="id_tipo" value={formData.id_tipo || ''} onChange={handleChange} required>
+              <option value="">Seleccionar tipo</option>
+              {tipos.filter(t => t.activo).map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
             </select>
           </div>
           
@@ -72,10 +75,10 @@ export default function FormularioProducto({ error, busy, mostrarModal, onClose,
               <input name="precio" type="number" min="0" step="0.01" value={formData.precio} onChange={handleChange} required placeholder="0.00" />
             </div>
 
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Stock Inicial</label>
+            {!service && <div className="form-group" style={{ flex: 1 }}>
+              <label>Existencias</label>
               <input name="stock" type="number" min="0" step="1" value={formData.stock} onChange={handleChange} required placeholder="0" />
-            </div>
+            </div>}
           </div>
           
           {/* Acciones del formulario: cancelar o guardar. */}

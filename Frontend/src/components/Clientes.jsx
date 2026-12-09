@@ -1,3 +1,7 @@
+import CatalogFilters from './CatalogFilters';
+import CatalogSections from './CatalogSections';
+import RestoreButton from './RestoreButton';
+import useCatalog from './useCatalog';
 import AutorizarBaja from './Modals/AutorizarBaja';
 import { useRecords } from '../api';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
@@ -37,6 +41,13 @@ function Clientes() {
     if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
   };
 
+  const catalog = useCatalog(clientes, c => [`#${c.id_cliente}`, c.nombre, c.apellido, c.email, c.telefono, c.empresa], [
+    { key: 'name', label: 'Nombre', value: c => [c.nombre, c.apellido].filter(Boolean).join(' ') },
+    { key: 'company', label: 'Empresa', value: c => c.empresa },
+    { key: 'date', label: 'Fecha de registro', value: c => c.fecha_registro },
+  ]);
+  const results = catalog.results;
+
   return (
     <div className="cliente-container"> {/* Contenedor principal de la sección. */}
       {approvalId !== null && <AutorizarBaja title="Eliminar cliente" busy={busy} error={error}
@@ -45,33 +56,40 @@ function Clientes() {
         }} />}
       {error && <p className="rib-error" role="alert">{error}</p>}
       {busy && <p role="status">Cargando…</p>}
-      <div className="cliente-header">
+      <div className="cliente-header catalog-header">
         <h2>Gestión de Clientes</h2>
         <button className="btn-agregar" onClick={abrirModalCrear}> {/* Botón para agregar un cliente. */}
           <Plus size={18} /> Nuevo Cliente
         </button>
       </div>
 
+      <div className="catalog-toolbar">
+        {admin && <CatalogSections catalog={catalog} />}
+        <CatalogFilters catalog={catalog} placeholder="Buscar clientes" />
+      </div>
+      {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
       <div className="cliente-tabla-wrapper"> {/* Contenedor de la tabla de clientes. */}
         <table className="tabla-clientes"> {/* Tabla donde se muestran los clientes. */}
           <thead> {/* Encabezado de la tabla. */}
             <tr>
               <th>ID</th>
-              <th>Nombre</th>
+              <th>Nombre</th>{admin && <th>Estado</th>}
               <th>Email</th>
               <th>Teléfono</th>
               <th>Empresa</th>
+              <th>Fecha de registro</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody> {/* Contenido de la tabla. */}
-            {clientes.map((cliente) => ( // Recorre la lista para mostrar cada cliente.
+            {results.map((cliente) => ( // Recorre la lista para mostrar cada cliente.
               <tr key={cliente.id_cliente}> {/* Crea una fila identificada por el ID del cliente. */}
                 <td>#{cliente.id_cliente}</td> {/* Muestra el identificador. */}
-                <td>{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}</td> {/* Muestra el nombre. */}
+                <td>{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}</td>{admin && <td>{cliente.activo ? 'Activo' : 'Inactivo'}</td>} {/* Muestra el nombre. */}
                 <td>{cliente.email}</td> {/* Muestra el correo electrónico. */}
                 <td>{cliente.telefono || '-'}</td> {/* Muestra el teléfono o un guion si está vacío. */}
                 <td>{cliente.empresa || '-'}</td> {/* Muestra la empresa o un guion si está vacía. */}
+                <td>{cliente.fecha_registro ? new Date(cliente.fecha_registro).toLocaleDateString('es-MX') : '—'}</td>
                 <td>
                   <div className="tabla-acciones"> {/* Contenedor de los botones de acciones. */}
                     {admin && <button
@@ -81,13 +99,13 @@ function Clientes() {
                     >
                       <Edit size={16} /> {/* Muestra el icono de editar. */}
                     </button>}
-                    <button
+                    {cliente.activo ? <button
                       className="btn-accion btn-eliminar"
                       onClick={() => handleEliminar(cliente.id_cliente)} // Elimina el cliente seleccionado.
                       title="Eliminar"
                     >
-                      <Trash2 size={16} /> {/* Muestra el icono de eliminar. */}
-                    </button>
+                      <Trash2 size={16} />
+                    </button> : admin && <RestoreButton disabled={busy} onClick={() => change("PATCH", cliente.id_cliente, { activo: true })} />}
                   </div>
                 </td>
               </tr>

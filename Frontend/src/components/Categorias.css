@@ -281,3 +281,13 @@
 .btn-guardar:hover {
   background-color: #1d4ed8;
 }
+.categoria-titulo {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

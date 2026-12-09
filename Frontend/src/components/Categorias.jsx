@@ -1,3 +1,7 @@
+import CatalogFilters from './CatalogFilters';
+import CatalogSections from './CatalogSections';
+import RestoreButton from './RestoreButton';
+import useCatalog from './useCatalog';
 import { useRecords } from '../api';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 /* eslint-disable */
@@ -9,6 +13,8 @@ import './Categorias.css'; // Importa los estilos CSS.
 function Categorias() {
   const { rol } = useOutletContext();
   const admin = rol === "Administrador";
+  const { rows: productos } = useRecords('productos');
+  const [selected, setSelected] = useState(null);
   const { rows: categorias, error, busy, change } = useRecords('categorias');
 
   const [params, setParams] = useSearchParams();
@@ -33,23 +39,47 @@ function Categorias() {
     if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
   };
 
+  const productsByCategory = new Map();
+  for (const product of productos) {
+    const categoryProducts = productsByCategory.get(product.id_categoria) || [];
+    categoryProducts.push(product);
+    productsByCategory.set(product.id_categoria, categoryProducts);
+  }
+  const catalog = useCatalog(categorias, c => [`#${c.id_categoria}`, c.nombre, c.descripcion], [
+    { key: 'name', label: 'Nombre', value: c => c.nombre },
+    { key: 'count', label: 'Cantidad de productos', value: c => productsByCategory.get(c.id_categoria)?.length ?? 0 },
+  ]);
+  const results = catalog.results;
+
   return (
     <div className="categoria-container">
       {error && <p className="rib-error" role="alert">{error}</p>}
       {busy && <p role="status">Cargando…</p>}
-      <div className="categoria-header">
+      <div className="categoria-header catalog-header">
         <h2>Gestión de Categorías</h2>
         {admin && <button className="btn-agregar" onClick={abrirModalCrear}> {/* Botón para agregar una categoría. */}
           <Plus size={18} /> Nueva Categoría
         </button>}
       </div>
 
+      <div className="catalog-toolbar">
+        {admin && <CatalogSections catalog={catalog} />}
+        <CatalogFilters catalog={catalog} placeholder="Buscar categorías" />
+      </div>
+      {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
       <div className="categoria-grid">
-        {categorias.map((categoria) => ( // Recorre las categorías para mostrar sus tarjetas.
+        {results.map((categoria) => ( // Recorre las categorías para mostrar sus tarjetas.
           <div key={categoria.id_categoria} className="categoria-card">
             <div className="categoria-card-content">
               <span className="categoria-id">ID: #{categoria.id_categoria}</span>
-              <h3>{categoria.nombre}</h3>
+              <h3><button className="categoria-titulo" type="button" aria-expanded={selected === categoria.id_categoria}
+                onClick={() => setSelected(selected === categoria.id_categoria ? null : categoria.id_categoria)}>
+                {categoria.nombre}
+              </button></h3>
+              {admin && <small>{categoria.activo ? 'Activa' : 'Inactiva'}</small>}
+              <p>{(productsByCategory.get(categoria.id_categoria)?.length ?? 0)} en el catálogo</p>
+              {selected === categoria.id_categoria && <ul>{(productsByCategory.get(selected) || []).map(p =>
+                <li key={p.id}>{p.nombre}{admin && !p.activo ? ' (Inactivo)' : ''}</li>)}</ul>}
               <p>{categoria.descripcion || 'Sin descripción'}</p> {/* Muestra la descripción o un texto alternativo. */}
             </div>
             <div className="categoria-card-actions">
@@ -60,13 +90,13 @@ function Categorias() {
               >
                 <Edit size={16} />
               </button>}
-              {admin && <button
+              {admin && (categoria.activo ? <button
                 className="btn-accion btn-eliminar"
                 onClick={() => handleEliminar(categoria.id_categoria)} // Elimina la categoría seleccionada.
                 title="Eliminar"
               >
                 <Trash2 size={16} />
-              </button>}
+              </button> : <RestoreButton disabled={busy} onClick={() => change("PATCH", categoria.id_categoria, { activo: true })} />)}
             </div>
           </div>
         ))}

@@ -52,10 +52,22 @@
 
 .tabla-productos {
   width: 100%;
+  min-width: 530px;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
   font-size: 0.9rem;
 }
+
+.tabla-productos:has(.producto-col-acciones) {
+  min-width: 740px;
+}
+
+.producto-col-nombre { width: 31%; }
+.producto-col-precio { width: 105px; }
+.producto-col-stock { width: 120px; }
+.producto-col-estado { width: 100px; }
+.producto-col-acciones { width: 112px; }
 
 .tabla-productos th {
   background-color: #f8fafc;
@@ -69,6 +81,7 @@
   padding: 14px 16px;
   border-bottom: 1px solid #f1f5f9;
   color: #1e293b;
+  overflow-wrap: anywhere;
 }
 
 .tabla-productos tbody tr:last-child td {

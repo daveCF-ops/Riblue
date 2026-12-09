@@ -1,12 +1,15 @@
+import { formatMoney } from '../../fields';
+import { productTypeLabel } from '../../productTypes';
 import React, { useState, useEffect } from 'react'; // Importa React y las funciones para manejar estados y efectos.
 import { X, Plus, Trash2 } from 'lucide-react'; // Importa los iconos de cerrar, agregar y eliminar.
 
-function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes = [], categorias = [], productos = [] }) { // Recibe los datos y funciones necesarios para registrar una venta.
+function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes = [], categorias = [], productos = [], tipos = [] }) { // Recibe los datos y funciones necesarios para registrar una venta.
   const [idCliente, setIdCliente] = useState(''); // Guarda el ID del cliente seleccionado.
   const [metodoPago, setMetodoPago] = useState('Efectivo'); // Guarda el método de pago seleccionado.
 
   const [categoriaFiltro, setCategoriaFiltro] = useState(''); // Guarda la categoría utilizada para filtrar productos.
   const [productoId, setProductoId] = useState(''); // Guarda el ID del producto seleccionado.
+  const [tipoFiltro, setTipoFiltro] = useState('');
   const [cantidad, setCantidad] = useState(1); // Guarda la cantidad de productos.
   const [precioUnitario, setPrecioUnitario] = useState(''); // Guarda el precio por unidad.
 
@@ -18,6 +21,7 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
       setMetodoPago('Efectivo'); // Restablece el método de pago.
       setCategoriaFiltro(''); // Limpia el filtro de categorías.
       setProductoId(''); // Limpia el producto seleccionado.
+      setTipoFiltro('');
       setCantidad(1); // Restablece la cantidad a uno.
       setPrecioUnitario(''); // Limpia el precio.
       setItemsVenta([]); // Elimina los productos de la venta anterior.
@@ -26,9 +30,8 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
 
   if (!mostrarModal) return null; // Si el modal no está visible, no muestra nada.
 
-  const productosFiltrados = categoriaFiltro // Comprueba si se seleccionó una categoría.
-    ? productos.filter((p) => String(p.id_categoria) === String(categoriaFiltro)) // Muestra solamente los productos de esa categoría.
-    : productos; // Si no hay categoría seleccionada, muestra todos los productos.
+  const productosFiltrados = productos.filter(p =>
+    (!categoriaFiltro || String(p.id_categoria) === categoriaFiltro) && (!tipoFiltro || String(p.id_tipo) === tipoFiltro));
 
   const handleSeleccionarProducto = (id) => { // Función que se ejecuta al seleccionar un producto.
     setProductoId(id); // Guarda el ID del producto seleccionado.
@@ -127,6 +130,16 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
           {/* Buscador de Productos reorganizado */}
           <div className="agregar-producto-box">
             <h4>Buscador de Productos</h4>
+            <label className="form-group">Tipo de producto
+              <select value={tipoFiltro} onChange={event => {
+                setTipoFiltro(event.target.value);
+                handleSeleccionarProducto('');
+              }}>
+                <option value="">Todos</option>
+                {[...tipos].sort((a, b) => a.id - b.id).map(tipo =>
+                  <option key={tipo.id} value={tipo.id}>{productTypeLabel(tipo)}</option>)}
+              </select>
+            </label>
             
             <div className="form-row-items-v2"> {/* Contenedor de los selectores de categoría y producto. */}
               <select
@@ -168,9 +181,9 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
               />
 
               <input
-                type="number"
+                type="text"
                 placeholder="Precio ($)"
-                value={precioUnitario} // Muestra el precio unitario.
+                value={precioUnitario === "" ? "" : formatMoney(precioUnitario)} // Muestra el precio unitario.
                 readOnly
               />
             </div>
@@ -210,7 +223,7 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
                       <td>{item.categoria}</td> {/* Muestra la categoría. */}
                       <td>{item.tipo}</td> {/* Muestra el tipo de producto. */}
                       <td>{item.cantidad}</td> {/* Muestra la cantidad. */}
-                      <td>${item.subtotal.toFixed(2)}</td> {/* Muestra el subtotal con dos decimales. */}
+                      <td>{formatMoney(item.subtotal)}</td> {/* Muestra el subtotal con dos decimales. */}
                       <td>
                         <button
                           type="button"
@@ -229,7 +242,7 @@ function FormularioVenta({ error, busy, mostrarModal, onClose, onSave, clientes 
 
           <div className="venta-summary"> {/* Contenedor que muestra el total de la venta. */}
             <span className="total-label">Total a Pagar:</span>
-            <span className="total-monto">${calcularTotal().toFixed(2)}</span> {/* Muestra el total con dos decimales. */}
+            <span className="total-monto">{formatMoney(calcularTotal())}</span> {/* Muestra el total con dos decimales. */}
           </div>
 
           <div className="modal-footer"> {/* Contenedor de los botones finales. */}

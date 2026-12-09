@@ -42,13 +42,15 @@ export default function Inicio({ user }) {
           <span>Ventas totales</span><strong>{currency.format(data.totalVentas)}</strong><small>Sin contar ventas canceladas</small>
         </div>
         {[
-          [ShoppingCart, data.cantidadVentas, 'Ventas', 'Registradas', 'lavender'],
-          [Package, data.cantidadProductos, 'Productos', 'En el catálogo', 'sand'],
-          [Users, data.cantidadClientes, 'Clientes', 'Registrados', 'green'],
-          [TriangleAlert, data.cantidadStockBajo, 'Stock bajo', '5 unidades o menos', 'amber'],
-        ].map(([Icon, value, label, hint, tone]) => <div className="rib-card rib-metric" key={label}>
-          <span className={'rib-icon ' + tone}><Icon size={20} /></span><strong>{value}</strong><span>{label}</span><small>{hint}</small>
-        </div>)}
+          [ShoppingCart, data.cantidadVentas, 'Ventas', 'Registradas', 'lavender', '/ventas'],
+          [Package, data.cantidadProductos, 'Productos', 'En el catálogo', 'sand', '/productos'],
+          [Users, data.cantidadClientes, 'Clientes', 'Registrados', 'green', '/clientes'],
+          [TriangleAlert, data.cantidadStockBajo, 'Stock bajo', '5 unidades o menos', 'amber', '/productos?stock=bajo'],
+        ].map(([Icon, value, label, hint, tone, to]) => <Link className="rib-card rib-metric rib-metric-link" to={to} key={label}>
+          <span className={'rib-icon ' + tone}><Icon size={20} aria-hidden="true" /></span>
+          <ChevronRight className="rib-metric-arrow" size={18} aria-hidden="true" />
+          <strong>{value}</strong><span>{label}</span><small>{hint}</small>
+        </Link>)}
       </section>
       <section className="rib-card">
         <div className="rib-card-heading"><h3>Tu catálogo</h3><Link to="/productos">Ver todos <ChevronRight size={16} /></Link></div>

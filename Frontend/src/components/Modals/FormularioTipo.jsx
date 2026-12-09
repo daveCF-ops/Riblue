@@ -1,72 +1,36 @@
-
-import React, { useState, useEffect } from 'react'; // Importa React y los hooks necesarios.
-import '../Categorias.css'; // Reutiliza los estilos de Categorias.
+import { X } from 'lucide-react';
+import '../Categorias.css';
 
 export default function FormularioTipo({ error, busy, mostrarModal, onClose, onSave, tipoEditando }) {
-  // Estado único que agrupa los campos del tipo.
-  const [formData, setFormData] = useState({
-    nombre: '', descripcion: ''
-  });
-
-  // Al abrir el modal, carga los datos del tipo si se está editando; si no, limpia el formulario.
-  useEffect(() => {
-    if (tipoEditando) {
-      setFormData(tipoEditando);
-    } else {
-      setFormData({ nombre: '', descripcion: '' });
-    }
-  }, [tipoEditando, mostrarModal]);
-
-  // Si el modal no debe mostrarse, no renderiza nada.
   if (!mostrarModal) return null;
 
-  // Actualiza dinámicamente el campo correspondiente usando el atributo `name` del input o textarea.
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(previous => ({ ...previous, [name]: name === 'nombre' ? value.toUpperCase() : value }));
-  };
-
-  // Envía los datos del formulario al componente padre al hacer submit.
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSave(formData);
-  };
+  function handleSubmit(event) {
+    event.preventDefault();
+    onSave(Object.fromEntries(new FormData(event.currentTarget)));
+  }
 
   return (
-    // Overlay con scroll activado para evitar que el contenido se corte en pantallas pequeñas.
-    <div className="modal-overlay" style={{ alignItems: 'flex-start', overflowY: 'auto', padding: '20px' }}>
-      <div className="modal-content" style={{ maxWidth: '550px', padding: '32px', margin: 'auto' }}>
-        
-        {/* Título dinámico según si se está editando o creando un tipo. */}
-        <div className="modal-header" style={{ marginBottom: '24px' }}>
-          <h3 style={{ margin: 0 }}>{tipoEditando ? 'Editar Tipo' : 'Nuevo Tipo'}</h3>
+    <div className="modal-overlay">
+      <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="tipo-form-title">
+        <div className="modal-header">
+          <h3 id="tipo-form-title">{tipoEditando ? 'Editar tipo' : 'Nuevo tipo'}</h3>
+          <button type="button" className="btn-cerrar" aria-label="Cerrar" onClick={onClose}><X size={20} /></button>
         </div>
-        
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form className="categoria-form" key={tipoEditando?.id ?? 'nuevo'} onSubmit={handleSubmit}>
           {error && <p className="rib-error" role="alert">{error}</p>}
-          {/* Campo de texto: nombre del tipo. */}
           <div className="form-group">
-            <label>Nombre</label>
-            <input name="nombre" value={formData.nombre} onChange={handleChange} required placeholder="Ej. Servicio" />
+            <label htmlFor="tipo-nombre">Nombre *</label>
+            <input id="tipo-nombre" name="nombre" defaultValue={tipoEditando?.nombre} maxLength={500} required
+              onChange={event => { event.currentTarget.value = event.currentTarget.value.toUpperCase(); }} />
           </div>
-          
-          {/* Descripción con textarea redimensionable verticalmente. */}
           <div className="form-group">
-            <label>Descripción</label>
-            <textarea 
-              name="descripcion" 
-              value={formData.descripcion} 
-              onChange={handleChange} 
-              required 
-              rows="3"
-              style={{ resize: 'vertical', fontFamily: 'inherit' }} // Permite ajustar la altura y hereda la tipografía.
-            />
+            <label htmlFor="tipo-descripcion">Descripción *</label>
+            <textarea id="tipo-descripcion" name="descripcion" defaultValue={tipoEditando?.descripcion}
+              rows={3} maxLength={500} required />
           </div>
-          
-          {/* Acciones del formulario: cancelar o guardar. */}
-          <div className="modal-footer" style={{ marginTop: '16px' }}>
+          <div className="modal-footer">
             <button type="button" className="btn-cancelar" onClick={onClose}>Cancelar</button>
-            <button type="submit" disabled={busy} className="btn-guardar">Guardar</button>
+            <button type="submit" className="btn-guardar" disabled={busy}>Guardar</button>
           </div>
         </form>
       </div>
