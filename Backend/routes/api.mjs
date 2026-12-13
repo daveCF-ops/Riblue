@@ -1,6 +1,8 @@
-﻿import { Router, json } from 'express';
+import { Router, json } from 'express';
 import { transaction } from '../config/db.mjs';
-import { dashboard, employeeRoute, resource } from '../controllers/recursos.mjs';
+import { resource } from '../controllers/recursos.mjs';
+import { dashboard } from '../controllers/dashboard.mjs';
+import { employeeRoute } from '../controllers/empleados.mjs';
 import { cookie, login } from '../services/sesiones.mjs';
 import { avisarFactor, estadoFactor, gestionarFactor } from '../services/segundo-factor.mjs';
 import { restablecer, solicitarRecuperacion } from '../services/recuperacion.mjs';

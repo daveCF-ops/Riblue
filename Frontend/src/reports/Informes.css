@@ -1,0 +1,28 @@
+﻿.reportes { display: grid; gap: 16px; max-width: 1200px; margin-inline: auto; min-width: 0; }
+.report-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.report-heading h2, .report-heading h3, .report-chart h3 { margin: 0; }
+.report-action { display: inline-flex; gap: 8px; align-items: center; width: auto; background: var(--rib-ink); }
+.report-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.report-tabs button { border: 1px solid var(--rib-line); border-radius: 8px; background: #faf9f7; color: var(--rib-ink); padding: 8px 14px; font: inherit; cursor: pointer; }
+.report-tabs button[aria-pressed="true"] { background: var(--rib-ink); color: var(--rib-sand); }
+.report-filters, .report-metrics, .report-graphs { display: grid; gap: 12px; }
+.report-filters { grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); align-items: end; }
+.report-metrics { grid-template-columns: repeat(auto-fit,minmax(min(148px,100%),1fr)); }
+.report-metrics .rib-card { display: grid; gap: 4px; padding: 12px 15px; }
+.report-metrics span, .report-filter-note { color: var(--rib-muted); font-size: .875rem; }
+.report-metrics b { font-size: 1.35rem; }
+.report-graphs { grid-template-columns: repeat(auto-fit,minmax(min(380px,100%),1fr)); align-items: start; }
+.report-chart { min-width: 0; }
+.report-canvas { position: relative; height: 246px; margin-top: 12px; }
+.report-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.report-legend { display: grid; gap: 6px; margin-top: 8px; font-size: .85rem; overflow-wrap: anywhere; }
+.report-legend div { display: flex; justify-content: space-between; gap: 8px; }
+.report-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.report-results { max-height: 390px; margin-top: 10px; }
+.report-results thead th { position: sticky; top: 0; background: #faf9f7; }
+.report-results .report-number, .report-total { text-align: right; }
+.report-total { margin: 12px 0 0; font-weight: 700; }
+.report-empty { margin: 12px 0 0; color: var(--rib-muted); }
+.report-checks { display: flex; flex-wrap: wrap; gap: 12px; border: 1px solid var(--rib-line); border-radius: 8px; margin: 0; padding: 10px; }
+.report-checks input { accent-color: var(--rib-ink); }
+@media (max-width: 550px) { .report-canvas { height: 220px; } }

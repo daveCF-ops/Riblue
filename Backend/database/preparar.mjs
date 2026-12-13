@@ -9,6 +9,8 @@ export async function initializeSchema() {
     if (statement.trim()) await pool.query(statement);
   }
   for (const [table, column, definition] of [
+    ...['categorias', 'tipo_producto', 'clientes', 'empleados', 'proveedores', 'productos']
+      .map(table => [table, 'fecha_baja', 'DATETIME(3) DEFAULT NULL']),
     ['tipo_producto', 'orden', 'INT UNSIGNED DEFAULT NULL'],
     ['detalle_pedido', 'id_insumo', 'INT DEFAULT NULL'],
     ['detalle_pedido', 'id_producto', 'INT DEFAULT NULL'],

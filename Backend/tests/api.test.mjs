@@ -74,16 +74,21 @@ test('API Express sobre un esquema aislado: roles, CRUD, stock, TOTP y correo', 
     });
 
     let producto, proveedor, insumo, concentrado;
-    await t.test('CRUD, validación y baja lógica', async () => {
+    await t.test('CRUD, fechas de baja y reactivación de catálogos', async () => {
       await api('clientes','POST',{nombre:'Ada',apellido:'López',email:'ada@example.test',telefono:'123'},400);
       const clienteNuevo = await api('clientes','POST',{nombre:'Ada',apellido:'López',email:'ada@example.test',telefono:'5553332211'});
       await api('clientes','POST',{nombre:'Ada',apellido:'López',email:'ada@example.test',telefono:'5553332211'},409);
       const clientePath = 'clientes/' + clienteNuevo.id_cliente;
       assert.equal((await api(clientePath,'PUT',{...clienteNuevo,nombre:'Alicia'})).nombre,'ALICIA');
       await api(clientePath,'DELETE');
-      assert.equal((await api('clientes'))[0].activo,0);
+      const baja = (await api('clientes'))[0];
+      assert.equal(baja.activo,0);
+      assert.ok(Number.isFinite(Date.parse(baja.fecha_baja)));
+      await api(clientePath,'DELETE');
+      assert.equal((await api('clientes'))[0].fecha_baja,baja.fecha_baja);
       await api(clientePath,'PATCH',{activo:true});
       assert.equal((await api('clientes'))[0].activo,1);
+      assert.equal((await api('clientes'))[0].fecha_baja,null);
       proveedor = await api('proveedores','POST',{empresa:'Fruta y helado',contacto:'Ana',telefono:'5550001111'});
       const categoria = await api('categorias','POST',{nombre:'Helados'});
       await api('categorias','POST',{nombre:'helados'},409);
@@ -91,9 +96,12 @@ test('API Express sobre un esquema aislado: roles, CRUD, stock, TOTP y correo', 
       const tipoPath = 'tipos/' + descartable.id;
       await api(tipoPath,'PATCH',{direccion:'arriba'});
       await api(tipoPath,'DELETE');
-      assert.equal((await api('tipos')).find(row => row.id === descartable.id).activo,0);
+      const tipoArchivado = (await api('tipos')).find(row => row.id === descartable.id);
+      assert.equal(tipoArchivado.activo,0);
+      assert.ok(tipoArchivado.fecha_baja);
       await api(tipoPath,'PATCH',{activo:true});
       assert.equal((await api('tipos')).find(row => row.id === descartable.id).activo,1);
+      assert.equal((await api('tipos')).find(row => row.id === descartable.id).fecha_baja,null);
       const tipo = (await api('tipos')).find(row => row.codigo === 'fisico');
       producto = await api('productos','POST',{nombre:'Helado de mango',id_categoria:categoria.id_categoria,id_tipo:tipo.id,precio:40,stock:0});
       insumo = await api('insumos','POST',{nombre:'Mango',unidad:'kg'});

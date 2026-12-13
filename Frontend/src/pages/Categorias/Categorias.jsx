@@ -1,5 +1,5 @@
 import CatalogFilters from '../../components/CatalogFilters.jsx';
-import CatalogSections from '../../components/CatalogSections.jsx';
+import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
 import { useRecords } from '../../hooks/useRecords.js';
@@ -62,7 +62,7 @@ function Categorias() {
       </div>
 
       <div className="catalog-toolbar">
-        {admin && <CatalogSections catalog={catalog} />}
+
         <CatalogFilters catalog={catalog} placeholder="Buscar categorías" />
       </div>
       {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
@@ -107,6 +107,8 @@ function Categorias() {
         onSave={handleGuardar} // Ejecuta la función para guardar.
         categoriaEditando={categoriaEditando} // Envía la categoría que se está editando.
       />}
+      {admin && <Inactivos titulo="Categorías inactivas" rows={catalog.archivedResults} columns={[['Nombre','nombre'],['Descripción','descripcion']]}
+      identify={row => row.id_categoria} change={change} busy={busy} />}
     </div>
   );
 }

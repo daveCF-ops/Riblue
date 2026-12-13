@@ -18,15 +18,17 @@ export default function useCatalog(records, searchValues, sortOptions) {
     const section = Number(record.activo) === 1 ? activeRecords : inactiveRecords;
     section.push(record);
   }
-  const results = (inactive ? inactiveRecords : activeRecords).filter(record => {
+  const matches = record => {
     if (!terms.length) return true;
     const text = normalize(searchValues(record).join(' '));
     return terms.every(term => text.includes(term));
-  });
+  };
 
   const sortOption = sortOptions?.find(option => option.key === sortKey);
-  if (sortOption) {
-    results.sort((a, b) => {
+  function visible(records) {
+    const results = records.filter(matches);
+    if (!sortOption) return results;
+    return results.sort((a, b) => {
       const left = sortOption.value(a);
       const right = sortOption.value(b);
       if (left == null || left === '') return right == null || right === '' ? 0 : 1;
@@ -36,6 +38,7 @@ export default function useCatalog(records, searchValues, sortOptions) {
     });
   }
 
-  return { query, setQuery, inactive, setInactive, results, sortOptions, sortKey, setSortKey, direction, setDirection,
+  return { query, setQuery, inactive, setInactive, results: visible(inactive ? inactiveRecords : activeRecords),
+    archivedResults: visible(inactiveRecords), sortOptions, sortKey, setSortKey, direction, setDirection,
     activeCount: activeRecords.length, inactiveCount: inactiveRecords.length };
 }

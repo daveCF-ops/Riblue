@@ -1,0 +1,11 @@
+﻿.security-page { margin-inline: auto; max-width: 740px; display: grid; gap: 14px; }
+.security-card { padding: clamp(16px,4vw,28px); }
+.security-state { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-weight: 700; }
+.security-card p { margin-top: 0; }
+.security-form { max-width: 440px; }
+.security-form .modal-footer { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.security-form .btn-guardar { background: var(--rib-ink); }
+.security-qr { text-align: center; padding: 14px; border: 1px solid var(--rib-line); border-radius: 8px; }
+.security-qr img { display: block; margin-inline: auto; max-width: 100%; height: auto; }
+.security-codes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(205px,100%),1fr)); gap: 8px; margin-bottom: 15px; }
+.security-codes code { padding: 10px; text-align: center; background: #f4efe7; border-radius: 6px; overflow-wrap: anywhere; }

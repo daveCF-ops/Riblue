@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { Edit, Plus, UserX, X } from 'lucide-react';
 import { useRecords } from '../../hooks/useRecords.js';
 import CatalogFilters from '../../components/CatalogFilters.jsx';
-import CatalogSections from '../../components/CatalogSections.jsx';
+import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
 
@@ -65,7 +65,7 @@ export default function Empleados() {
       </div>
     </div>}
     <div className="catalog-toolbar">
-      <CatalogSections catalog={catalog} />
+
       <CatalogFilters catalog={catalog} placeholder="Buscar empleados">
         <select aria-label="Rol" value={role} onChange={event => setRole(event.target.value)}>
           <option value="">Todos los roles</option>
@@ -92,5 +92,7 @@ export default function Empleados() {
         </tr>)}</tbody>
       </table>
     </div>
+      <Inactivos titulo="Empleados inactivos" rows={catalog.archivedResults.filter(row => !role || row.rol === role)} columns={[['Nombre','nombre'],['Correo','email'],['Rol','rol']]}
+      identify={row => row.id} change={change} busy={busy} empleados />
   </section>;
 }

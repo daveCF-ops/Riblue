@@ -6,7 +6,7 @@ import { formatMoney } from '../../utils/fields.js';
 import FormularioProducto from '../../formularios/FormularioProducto.jsx';
 import FormularioTipo from '../../formularios/FormularioTipo.jsx';
 import CatalogFilters from '../../components/CatalogFilters.jsx';
-import CatalogSections from '../../components/CatalogSections.jsx';
+import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
 import './Productos.css';
@@ -77,7 +77,7 @@ export default function Productos() {
     {error && <p className="rib-error" role="alert">{error}</p>}
     {!typeOpen && typesError && <p className="rib-error" role="alert">{typesError}</p>}
     <div className="catalog-toolbar">
-      {admin && <CatalogSections catalog={catalog} />}
+
       <CatalogFilters catalog={catalog} placeholder="Buscar productos">
         <select aria-label="Tipo de producto" value={filter} onChange={event => setFilter(event.target.value)}>
           <option value="todos">Todos los tipos</option>
@@ -133,13 +133,10 @@ export default function Productos() {
     {open && <FormularioProducto error={error} busy={busy} onClose={close}
       onSave={async data => { if (await change(editing ? 'PUT' : 'POST', editing?.id, data)) close(); }}
       productoEditando={editing} categorias={categories} tipos={types} />}
-    {archived.length > 0 && <details className="catalog-empty">
-      <summary>Tipos inactivos</summary>
-      <ul>{archived.map(type => <li key={type.id}>
-        {type.nombre} <button type="button" className="btn-accion btn-editar" disabled={typesBusy}
-          onClick={() => changeType('PATCH', type.id, { activo: true })}>Restaurar</button>
-      </li>)}</ul>
-    </details>}
+    {admin && <Inactivos titulo="Productos inactivos" rows={catalog.archivedResults.filter(row => (filter === 'todos' || String(row.id_tipo) === filter) && (!lowStock || row.stock <= 5))} columns={[['Producto','nombre'],['Categoría','categoria'],['Existencias','stock']]}
+      identify={row => row.id} change={change} busy={busy} />}
+    {admin && <Inactivos titulo="Tipos inactivos" rows={archived} columns={[['Tipo','nombre'],['Descripción','descripcion']]}
+      identify={row => row.id} change={changeType} busy={typesBusy} />}
     <FormularioTipo error={typesError} busy={typesBusy} mostrarModal={typeOpen} onClose={() => setTypeOpen(false)}
       tipoEditando={editingType}
       onSave={async data => {

@@ -3,7 +3,8 @@ import { useState } from 'react';
 export default function FormularioRecepcion({ pedido, busy, error, onClose, onSave }) {
   const [cantidades, setCantidades] = useState(() =>
     Object.fromEntries(pedido.productos.map(line => [line.id, line.cantidad ?? ''])));
-  const vinculado = pedido.productos.length > 0 && pedido.productos.every(line => line.id_insumo || line.id_producto);
+  const incompletas = pedido.productos.filter(line => Boolean(line.id_insumo) === Boolean(line.id_producto) || !(line.cantidad > 0));
+  const vinculado = pedido.productos.length > 0 && incompletas.length === 0;
 
   function guardar(event) {
     event.preventDefault();
@@ -24,7 +25,7 @@ export default function FormularioRecepcion({ pedido, busy, error, onClose, onSa
                 value={cantidades[line.id]} required onChange={e => setCantidades(values => ({ ...values, [line.id]: e.target.value }))} />
             </label>)}
           </div>
-        </> : <p>Edita el pedido y vincula sus artículos con Almacén o Productos antes de registrar la recepción.</p>}
+        </> : <p className="rib-error" role="alert">{incompletas.length ? 'Partidas pendientes: ' + incompletas.map(line => line.nombre).join(', ') + '. ' : ''}Abre Editar pedido, selecciona el artículo de inventario y captura la cantidad pedida.</p>}
         <div className="modal-footer">
           <button type="button" className="btn-cancelar" disabled={busy} onClick={onClose}>Cancelar</button>
           <button type="submit" className="btn-guardar" disabled={busy || !vinculado}>Confirmar recepción</button>

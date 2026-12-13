@@ -1,3 +1,7 @@
+import { execute, one } from '../config/db.mjs';
+import { records } from '../repositories/records.mjs';
+import { fail, number } from '../validations/datos.mjs';
+
 export function inventoryController({ number, fail, find, isService, execute, one }) {
   function stockQuantity(value, product, allowZero = false) {
     const quantity = number(value, 'la cantidad', product);
@@ -34,8 +38,8 @@ export function inventoryController({ number, fail, find, isService, execute, on
     if (amounts.size !== order.productos.length || !order.productos.every(line => amounts.has(line.id))) {
       fail(400, 'El pedido cambió. Vuelve a abrir la recepción');
     }
-    if (!order.productos.every(line => line.id_insumo || line.id_producto)) {
-      fail(409, 'Edita el pedido y vincula cada partida con el inventario antes de recibirlo');
+    if (!order.productos.every(line => Boolean(line.id_insumo) !== Boolean(line.id_producto) && line.cantidad > 0)) {
+      fail(409, 'Edita el pedido y completa el artículo y la cantidad pedida en cada partida antes de recibirlo');
     }
     let received = false;
     for (const line of order.productos) {
@@ -71,3 +75,10 @@ export function inventoryController({ number, fail, find, isService, execute, on
 
   return { stockQuantity, inventoryItem, receiveOrder, registerProduction };
 }
+
+const { find } = records(execute);
+async function isService(product) {
+  return (await find('tipos', product.id_tipo))?.codigo === 'servicio';
+}
+
+export const { stockQuantity, inventoryItem, receiveOrder, registerProduction } = inventoryController({ number, fail, find, isService, execute, one });

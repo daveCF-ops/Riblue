@@ -11,7 +11,7 @@ const tables = {
 
 const publicId = mod => ({ clientes: 'id_cliente', categorias: 'id_categoria', ventas: 'id_venta' })[mod] || 'id';
 const money = new Set(['precio', 'total', 'costoTotal']);
-const dates = new Set(['fecha', 'fechaEntrega', 'fechaPedido', 'fecha_registro']);
+const dates = new Set(['fecha', 'fechaEntrega', 'fechaPedido', 'fecha_registro', 'fecha_baja']);
 const dbValue = (key, value) => dates.has(key) && value ? new Date(value) : value;
 
 export function records(execute) {
@@ -41,6 +41,7 @@ export function records(execute) {
     }
     return rows.map(row => {
       const data = { [publicId(mod)]: row[pk], activo: row.activo };
+      if ('fecha_baja' in row) data.fecha_baja = row.fecha_baja?.toISOString() ?? null;
       for (const [key, col] of Object.entries(fields)) {
         const value = row[col];
         data[key] = money.has(key) || key === 'existencia' ? Number(value) : dates.has(key) && value ? new Date(value).toISOString() : value;
@@ -52,7 +53,7 @@ export function records(execute) {
   }
 
   function columns(mod, data) {
-    return Object.entries({ ...tables[mod][2], activo: 'activo' })
+    return Object.entries({ ...tables[mod][2], activo: 'activo', fecha_baja: 'fecha_baja' })
       .filter(([key]) => Object.hasOwn(data, key)).map(([key, col]) => [col, dbValue(key, data[key]) ?? null]);
   }
   async function insertOrderItems(id, items) {
@@ -85,4 +86,9 @@ export function records(execute) {
     }
   }
   return { list: mod => load(mod), find: async (mod, id) => id ? (await load(mod, id))[0] : undefined, insert, update };
+}
+
+export function fechaBaja(previous, activo) {
+  if (activo) return null;
+  return previous && !previous.activo ? previous.fecha_baja ?? null : new Date();
 }

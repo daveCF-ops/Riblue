@@ -1,7 +1,9 @@
 import { execute, one } from '../config/db.mjs';
-import { records } from '../repositories/records.mjs';
-import { inventoryController } from '../services/inventario.mjs';
-import { secret, check, publicEmployee } from '../services/sesiones.mjs';
+import { records, fechaBaja } from '../repositories/records.mjs';
+import { stockQuantity, receiveOrder, registerProduction } from '../services/inventario.mjs';
+import { createSale, saleStatus } from '../services/ventas.mjs';
+import { orderData } from '../services/pedidos.mjs';
+import { check } from '../services/credenciales.mjs';
 import { verificarFactor } from '../services/segundo-factor.mjs';
 import { fail, str, number, cents, email, name, phone } from '../validations/datos.mjs';
 
@@ -54,149 +56,7 @@ async function catalogData(mod, body, id) {
   return data;
 }
 
-async function createSale(body, employee) {
-  const referencia = body.referencia;
-  if (referencia !== undefined) {
-    if (typeof referencia !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(referencia)) {
-      fail(400, 'Referencia de venta inválida');
-    }
-    const repetida = await one('SELECT id_venta FROM referencias_venta WHERE id_empleado=? AND referencia=?', employee.id, referencia);
-    if (repetida) return repetida.id_venta;
-  }
-  if (!['Efectivo', 'Tarjeta', 'Transferencia'].includes(body.metodo_pago)) fail(400, 'Selecciona un método de pago');
-  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) fail(400, 'Agrega entre 1 y 100 partidas');
-  const clientId = body.id_cliente ? number(body.id_cliente, 'cliente', true) : null;
-  const client = clientId && await find('clientes', clientId);
-  if (clientId && !client?.activo) fail(400, 'El cliente ya no existe');
-  let total = 0;
-  const items = [];
-  for (const [index, item] of body.items.entries()) {
-    if (!item || typeof item !== 'object') fail(400, 'Partida inválida');
-    const product = await one(`SELECT p.id_producto id, p.nombre, p.precio_regular precio, p.stock_actual stock,
-      c.nombre categoria, t.nombre tipo, t.codigo FROM productos p
-      JOIN categorias c ON c.id_categoria=p.id_categoria AND c.activo=1
-      JOIN tipo_producto t ON t.id_Tipo=p.id_tipo AND t.activo=1
-      WHERE p.id_producto=? AND p.activo=1`, number(item.id_producto, 'producto', true));
-    if (!product) fail(400, 'El producto no está disponible');
-    const cantidad = number(item.cantidad, 'cantidad', true);
-    if (!cantidad) fail(400, 'La cantidad debe ser mayor a cero');
-    const stockManaged = product.codigo !== 'servicio';
-    if (stockManaged && (product.stock ?? 0) < cantidad) fail(409, 'Stock insuficiente para ' + product.nombre);
-    if (stockManaged) await update('productos', product.id, { stock: product.stock - cantidad });
-    const precio = cents(product.precio);
-    const subtotal = precio * cantidad;
-    total += subtotal;
-    if (!Number.isSafeInteger(total)) fail(400, 'El total excede el importe permitido');
-    items.push({ id_item: index + 1, id_producto: product.id, nombre: product.nombre, categoria: product.categoria,
-      tipo: product.tipo, cantidad, precio: precio / 100, subtotal: subtotal / 100, stockManaged });
-  }
-  const id = await insert('ventas', { id_cliente: clientId, cliente_nombre: client ? [client.nombre, client.apellido].filter(Boolean).join(' ') : 'Sin cliente',
-    id_empleado: employee.id, metodo_pago: body.metodo_pago, fecha: new Date().toISOString(),
-    total: total / 100, estado: 'Registrada', items });
-  if (referencia) await execute('INSERT INTO referencias_venta (id_empleado,referencia,id_venta) VALUES (?,?,?)', employee.id, referencia, id);
-  return id;
-}
-
-async function isService(product) {
-  return (await find('tipos', product.id_tipo))?.codigo === 'servicio';
-}
-
-async function saleStatus(sale, estado) {
-  if (!sale) fail(404, 'Venta no encontrada');
-  if (sale.estado === estado) return sale;
-  if (sale.estado === 'Cancelada' || !['Cancelada', 'Entregada'].includes(estado)) fail(409, 'Cambio de estado no permitido');
-  if (estado === 'Cancelada') {
-    for (const item of sale.items) {
-      if (item.stockManaged) {
-        const product = await find('productos', item.id_producto);
-        if (!product) fail(409, 'No se encontró un producto para devolver a inventario');
-        await update('productos', product.id, { stock: (product.stock ?? 0) + item.cantidad });
-      }
-    }
-  }
-  const result = { ...sale, estado };
-  await update('ventas', sale.id_venta, result);
-  return result;
-}
-
-const { stockQuantity, inventoryItem, receiveOrder, registerProduction } = inventoryController({ number, fail, find, isService, execute, one });
-
-async function orderData(body) {
-  const provider = await find('proveedores', number(body.id_proveedor, 'proveedor', true));
-  if (!provider?.activo) fail(400, 'El proveedor ya no existe');
-  if (!Array.isArray(body.productos) || !body.productos.length || body.productos.length > 100) fail(400, 'Agrega entre 1 y 100 insumos');
-  const fechaEntrega = str(body.fechaEntrega, 'fecha de entrega', true);
-  const deliveryDate = new Date(fechaEntrega);
-  if (!/^[1-9]\d{3}-/.test(fechaEntrega) || !Number.isFinite(deliveryDate.getTime()) ||
-    deliveryDate.toISOString() !== fechaEntrega) fail(400, 'Fecha de entrega inválida');
-  const productos = [];
-  for (const line of body.productos) {
-    const item = await inventoryItem(line);
-    productos.push({
-      [item.product ? 'id_producto' : 'id_insumo']: item.id,
-      nombre: item.nombre, unidad: item.unidad,
-      cantidad: stockQuantity(line.cantidad, item.product), costo: cents(line.costo) / 100,
-    });
-  }
-  return { id_proveedor: provider.id, proveedor: provider.empresa, fechaEntrega, productos,
-    costoTotal: productos.reduce((sum, p) => sum + cents(p.costo), 0) / 100 };
-}
-
-async function dashboard() {
-  const ventas = (await list('ventas')).filter(row => row.activo);
-  const categorias = new Set((await list('categorias')).filter(row => row.activo).map(row => row.id_categoria));
-  const productos = (await list('productos')).filter(row => row.activo && categorias.has(row.id_categoria));
-  const tipos = new Set((await list('tipos')).filter(t => t.codigo === 'servicio').map(t => t.id));
-  const stockBajo = productos.filter(p => p.stock <= 5 && !tipos.has(p.id_tipo)).sort((a, b) => a.stock - b.stock);
-  return {
-    totalVentas: ventas.reduce((sum, v) => sum + (v.estado === 'Cancelada' ? 0 : cents(v.total)), 0) / 100,
-    cantidadVentas: ventas.length, cantidadProductos: productos.length, cantidadClientes: (await list('clientes')).filter(row => row.activo).length,
-    cantidadStockBajo: stockBajo.length, stockBajo: stockBajo.slice(0, 5), catalogo: productos.slice(0, 4), ventasRecientes: ventas.slice(0, 5),
-  };
-}
-
-async function employeeRoute(method, id, body, user) {
-  if (user.rol !== 'Administrador') fail(403, 'Se requiere una cuenta de administrador');
-  if (method === 'GET' && !id) return execute('SELECT ' + publicEmployee + ' FROM cuentas ORDER BY id');
-  if (method === 'DELETE' || method === 'PATCH') {
-    const previous = await one('SELECT * FROM cuentas WHERE id = ?', id ?? null);
-    if (!previous) fail(404, 'Empleado no encontrado');
-    const activo = method === 'PATCH' && body.activo === true ? 1 : 0;
-    if (method === 'PATCH' && !activo) fail(400, 'Usa la baja para desactivar al empleado');
-    if (id === user.id && !activo) fail(409, 'Conserva activa tu cuenta de administrador');
-    await execute('UPDATE empleados SET activo=?, estado=? WHERE id_empleado=?', activo, activo, id);
-    if (!activo) await execute('DELETE FROM sesiones WHERE empleado=?', id);
-    return one('SELECT ' + publicEmployee + ' FROM cuentas WHERE id = ?', id);
-  }
-  if ((method !== 'POST' || id) && (method !== 'PUT' || !id)) fail(405, 'Método no permitido');
-  const previous = id && await one('SELECT * FROM cuentas WHERE id = ?', id);
-  if (id && !previous) fail(404, 'Empleado no encontrado');
-  const nombre = name(body.nombre, 'nombre', true);
-  const address = email(body.email, true);
-  const password = typeof body.password === 'string' ? body.password : '';
-  if ((!previous && !password) || password.length > 500) fail(400, 'Revisa el campo contraseña');
-  if (password && password.length < 12) fail(400, 'Usa al menos 12 caracteres en la contraseña');
-  const rol = body.rol;
-  if (!['Administrador', 'Empleado'].includes(rol)) fail(400, 'Rol inválido');
-  const activo = body.activo === false || body.activo === 0 ? 0 : 1;
-  if (id === user.id && (!activo || rol !== user.rol)) fail(409, 'Conserva activa tu cuenta de administrador');
-  if (await one('SELECT id FROM cuentas WHERE email = ? AND id <> ?', address, id || 0)) fail(409, 'El correo ya está registrado');
-  const role = await one('SELECT id_rol FROM roles WHERE nombre=?', rol);
-  if (previous) {
-    await execute('UPDATE empleados SET nombre=?, id_rol=?, activo=?, estado=? WHERE id_empleado=?',
-      nombre, role.id_rol, activo, activo, id);
-    await execute('UPDATE usuarios SET email=?, clave=? WHERE id_empleado=?',
-      address, password ? secret(password) : previous.clave, id);
-    if (!activo || password || rol !== previous.rol || address !== previous.email) {
-      await execute('DELETE FROM sesiones WHERE empleado=?', id);
-      await execute('DELETE FROM restablecimientos WHERE empleado=?', id);
-    }
-  } else {
-    id = (await execute('INSERT INTO empleados (nombre,id_rol,activo,estado) VALUES (?,?,?,?)', nombre, role.id_rol, activo, activo)).insertId;
-    await execute('INSERT INTO usuarios (id_empleado,email,clave) VALUES (?,?,?)', id, address, secret(password));
-  }
-  return one('SELECT ' + publicEmployee + ' FROM cuentas WHERE id = ?', id);
-}
+const catalogosConBaja = new Set(['clientes', 'categorias', 'tipos', 'productos', 'proveedores']);
 
 const approvalAttempts = new Map();
 async function approveDeletion(user, body) {
@@ -262,7 +122,7 @@ async function resource(method, mod, id, body, user) {
     const repetido = (await list('tipos')).some(row => row.id !== id && row.activo &&
       row.nombre?.toLowerCase() === previous.nombre?.toLowerCase());
     if (repetido) fail(409, 'Ya existe un tipo activo con el mismo nombre');
-    await update(mod, id, { activo: 1 });
+    await update(mod, id, { activo: 1, ...(catalogosConBaja.has(mod) && { fecha_baja: null }) });
     return find(mod, id);
   }
   if (mod === 'tipos' && !previous.activo) fail(404, 'Registro no encontrado');
@@ -283,14 +143,16 @@ async function resource(method, mod, id, body, user) {
       fail(409, 'Reasigna los productos asociados antes de eliminar este tipo');
     }
     if (mod === 'ventas' && previous.activo) await saleStatus(previous, 'Cancelada');
-    await update(mod, id, { activo: 0 });
+    await update(mod, id, { activo: 0, ...(catalogosConBaja.has(mod) && { fecha_baja: fechaBaja(previous, false) }) });
     return { eliminado: true };
   }
   if (method === 'PATCH' && user.rol === 'Administrador' && body.activo === true) {
     if (mod === 'ventas') fail(409, 'Las ventas dadas de baja conservan su cancelación');
     if (mod === 'productos' && !(await find('categorias', previous.id_categoria))?.activo)
       fail(409, 'Activa primero la categoría');
-    await update(mod, id, { activo: 1 });
+    if (mod === 'productos' && !(await find('tipos', previous.id_tipo))?.activo)
+      fail(409, 'Activa primero el tipo de producto');
+    await update(mod, id, { activo: 1, ...(catalogosConBaja.has(mod) && { fecha_baja: null }) });
     return find(mod, id);
   }
   if (mod === 'ventas' && method === 'PATCH' && previous.activo) return saleStatus(previous, body.estado);
@@ -315,4 +177,4 @@ async function resource(method, mod, id, body, user) {
   fail(405, 'Método no permitido');
 }
 
-export { dashboard, employeeRoute, resource };
+export { resource };

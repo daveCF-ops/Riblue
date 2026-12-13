@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS `categorias` (
   `descripcion` TEXT DEFAULT NULL
 ,
   activo TINYINT NOT NULL DEFAULT 1,
+  fecha_baja DATETIME(3) DEFAULT NULL,
   PRIMARY KEY (`id_categoria`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS `tipo_producto` (
 ,
   codigo VARCHAR(20) UNIQUE, activo TINYINT NOT NULL DEFAULT 1,
   orden INT UNSIGNED DEFAULT NULL,
+  fecha_baja DATETIME(3) DEFAULT NULL,
   PRIMARY KEY (`id_Tipo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -45,6 +47,7 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   `fecha_registro` datetime DEFAULT NULL
 ,
   apellido VARCHAR(500), empresa VARCHAR(500), activo TINYINT NOT NULL DEFAULT 1,
+  fecha_baja DATETIME(3) DEFAULT NULL,
   PRIMARY KEY (`id_cliente`),
   CONSTRAINT `clientes_ibfk_1` FOREIGN KEY (`id_ciudad`) REFERENCES `ciudad` (`id_ciudad`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -57,6 +60,7 @@ CREATE TABLE IF NOT EXISTS `empleados` (
   `estado` tinyint(1) DEFAULT NULL
 ,
   activo TINYINT NOT NULL DEFAULT 1,
+  fecha_baja DATETIME(3) DEFAULT NULL,
   PRIMARY KEY (`id_empleado`),
   CONSTRAINT `empleados_ibfk_1` FOREIGN KEY (`id_rol`) REFERENCES `roles` (`id_rol`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -74,6 +78,7 @@ CREATE TABLE IF NOT EXISTS `proveedores` (
   `estado` tinyint(1) DEFAULT NULL
 ,
   ciudad VARCHAR(500), activo TINYINT NOT NULL DEFAULT 1,
+  fecha_baja DATETIME(3) DEFAULT NULL,
   PRIMARY KEY (`id_proveedor`),
   CONSTRAINT `proveedores_ibfk_1` FOREIGN KEY (`id_ciudad`) REFERENCES `ciudad` (`id_ciudad`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -94,6 +99,7 @@ CREATE TABLE IF NOT EXISTS `productos` (
   `estado` tinyint(1) DEFAULT NULL
 ,
   activo TINYINT NOT NULL DEFAULT 1,
+  fecha_baja DATETIME(3) DEFAULT NULL,
   PRIMARY KEY (`id_producto`),
   CONSTRAINT `productos_ibfk_1` FOREIGN KEY (`id_proveedor`) REFERENCES `proveedores` (`id_proveedor`),
   CONSTRAINT `productos_ibfk_2` FOREIGN KEY (`id_categoria`) REFERENCES `categorias` (`id_categoria`),

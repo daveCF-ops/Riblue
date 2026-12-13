@@ -1,5 +1,5 @@
 import CatalogFilters from '../../components/CatalogFilters.jsx';
-import CatalogSections from '../../components/CatalogSections.jsx';
+import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
 import AutorizarBaja from '../../formularios/AutorizarBaja.jsx';
@@ -63,7 +63,7 @@ function Clientes() {
       </div>
 
       <div className="catalog-toolbar">
-        {admin && <CatalogSections catalog={catalog} />}
+
         <CatalogFilters catalog={catalog} placeholder="Buscar clientes" />
       </div>
       {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
@@ -119,6 +119,8 @@ function Clientes() {
         onSave={handleGuardar} // Ejecuta la función para guardar los datos.
         clienteEditando={clienteEditando} // Envía el cliente seleccionado o null si es nuevo.
       />}
+      {admin && <Inactivos titulo="Clientes inactivos" rows={catalog.archivedResults} columns={[['Nombre','nombre'],['Apellido','apellido'],['Empresa','empresa']]}
+      identify={row => row.id_cliente} change={change} busy={busy} />}
     </div>
   );
 }

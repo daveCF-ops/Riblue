@@ -1,5 +1,5 @@
 import CatalogFilters from '../../components/CatalogFilters.jsx';
-import CatalogSections from '../../components/CatalogSections.jsx';
+import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
 import useInventory from '../../hooks/useInventory.js';
@@ -73,7 +73,7 @@ function Proveedores() {
       </div>
 
       <div className="catalog-toolbar">
-        {admin && <CatalogSections catalog={catalog} />}
+
         <CatalogFilters catalog={catalog} placeholder="Buscar proveedores">
           <select aria-label="Ciudad" value={city} onChange={event => setCity(event.target.value)}>
             <option value="">Todas las ciudades</option>
@@ -104,6 +104,9 @@ function Proveedores() {
           </tbody>
         </table>
       </div>
+
+      {admin && <Inactivos titulo="Proveedores inactivos" rows={catalog.archivedResults.filter(row => !city || row.ciudad === city)} columns={[['Empresa','empresa'],['Contacto','contacto'],['Ciudad','ciudad']]}
+      identify={row => row.id} change={change} busy={busy} />}
 
       {/* SECCIÓN DE PEDIDOS AGENDADOS */}
       <div style={{ marginTop: '40px' }}>
