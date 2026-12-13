@@ -1,0 +1,12 @@
+.git
+**/.git
+**/.env
+**/node_modules
+**/dist
+**/*.sqlite*
+**/legacy
+**/*.zip
+**/*.log
+docs
+postman
+entrega

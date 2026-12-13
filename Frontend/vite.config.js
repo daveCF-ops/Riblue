@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: { include: ['chart.js', '@react-pdf/renderer'] },
   server: { proxy: { '/api': 'http://127.0.0.1:3001' } },
   preview: { proxy: { '/api': 'http://127.0.0.1:3001' } },
 })

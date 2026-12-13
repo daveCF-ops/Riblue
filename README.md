@@ -1,34 +1,45 @@
-# Riblue con base relacional
+# Riblue
 
-Esta versión adapta el esquema del SQL original para MariaDB de XAMPP o MySQL. Usa tablas propias para clientes, proveedores, categorías, productos, ventas, pedidos y sus detalles. `usuarios` contiene las credenciales y se relaciona con `empleados` y `roles`. No requiere la tabla anterior `registros`.
+Sistema de gestión para una coctelería. Administra clientes, productos, proveedores, pedidos, ventas y almacén. Registrar un pedido planifica la compra. Recibirlo suma las cantidades recibidas y registrar la elaboración descuenta los insumos utilizados.
 
-## Actualizar sin reemplazar la base anterior
+## Requisitos
 
-1. Detén el frontend y backend de la versión anterior. Descomprime este ZIP en una carpeta nueva.
-2. En phpMyAdmin, ejecuta:
+Node.js 24, npm y MySQL 8.4 LTS. Docker Desktop con Compose es una alternativa para levantar todo desde una base vacía. El frontend usa React, Vite y Fetch. La API usa Express y MySQL2 Promise.
 
-   ```sql
-   CREATE DATABASE IF NOT EXISTS riblue_app
-     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
+## Inicio local en Windows
 
-3. En PowerShell, dentro de `Backend`, ejecuta `Copy-Item .env.example .env` y abre el archivo con `notepad .env`. Usa las mismas credenciales de MySQL que ya te funcionaban y deja `MYSQL_DATABASE=riblue_app`. Después ejecuta `npm ci`.
-4. Para copiar cuentas y datos de la versión que tenía `registros` en `riblue`, ejecuta antes de iniciar el servidor:
+1. En MySQL crea la base con `CREATE DATABASE riblue_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`. Asigna a tu cuenta acceso a esa base.
+2. Copia `Backend/.env.example` a `Backend/.env` la primera vez. Completa la conexión MySQL, el correo y una contraseña inicial de al menos 12 caracteres.
+3. En una terminal ejecuta:
 
    ```powershell
-   npm run migrate -- mysql riblue
+   cd Backend
+   npm.cmd ci
+   npm.cmd run db:setup
+   npm.cmd start
    ```
 
-   Si tu única copia anterior es SQLite, usa `npm run migrate -- sqlite "C:\ruta\riblue.sqlite"` en su lugar. Elige solo la fuente que contenga tus datos más recientes. Conserva los archivos auxiliares de SQLite junto al original. El importador conserva los identificadores de entidades y las credenciales, y pide un destino sin datos operativos para evitar mezclar dos conjuntos. Los registros históricos y sus detalles se mantienen vinculados.
+4. En otra terminal ejecuta:
 
-   Si empiezas desde cero, omite la migración y define `RIBLUE_ADMIN_EMAIL` y `RIBLUE_ADMIN_PASSWORD` (mínimo 12 caracteres) en `.env`. El servidor crea sus propias tablas cuando arranca. No importes el SQL antiguo sobre `riblue_app`.
+   ```powershell
+   cd Frontend
+   npm.cmd ci
+   npm.cmd run dev
+   ```
 
-5. En `Backend` ejecuta `npm start`. En otra terminal, dentro de `Frontend`, ejecuta `npm ci` y `npm run dev`. Abre la URL que aparezca en Vite.
+Abre `http://localhost:5173`. Vite envía `/api` a `127.0.0.1:3001`. La primera preparación crea un administrador si falta. Editar la contraseña inicial del archivo después de esa preparación no cambia una cuenta existente.
 
-## Catálogo y bajas
+## Docker
 
-- Usa **Tipo** para distinguir producto físico, servicio y kit. La **Categoría** indica la familia a la que pertenece. Por ejemplo, una cata puede ser de tipo Servicio y categoría Degustaciones. Los servicios no descuentan existencias. Productos físicos y kits sí.
-- El administrador puede ver registros inactivos y reactivar clientes, proveedores, categorías, productos y empleados. Los empleados ven los registros activos que les corresponden.
-- La baja de una venta la cancela y repone existencias una sola vez. Se conserva la venta y su detalle en el historial administrativo. Una venta dada de baja no se reactiva.
-- El usuario empleado registra ventas y clientes. Para dar de baja un cliente o venta, un administrador debe autorizarlo con su cuenta.
-- Para migrar desde SQLite, usa Node.js 22.13 o superior.
+Copia `compose.env.example` a `.env` en la raíz y define contraseñas locales. Ejecuta `docker compose up -d --build` y abre `http://localhost:8080`. Compose crea el esquema y conserva MySQL en un volumen. `docker compose down` detiene el entorno y conserva el volumen.
+
+## Pruebas y solución de problemas
+
+- Backend: `npm.cmd test`. Consulta [cómo ejecutar la integración aislada](docs/08-PRUEBAS.md).
+- Frontend: `npm.cmd run lint` y `npm.cmd run build`.
+- API sin respuesta: comprueba `http://localhost:3001/api/salud`, el puerto y el proceso que lo ocupa.
+- Error de conexión: comprueba usuario, puerto, base y CA de MySQL. En Docker usa `docker compose ps` y `docker compose logs setup backend`.
+- Error de esquema tras actualizar: revisa tu respaldo y ejecuta `npm.cmd run db:setup` con la conexión correcta.
+- Pedido histórico sin existencias: edítalo y vincula sus partidas con cantidades reales antes de recibirlo.
+
+Empieza con la [guía de instalación](docs/14-INSTALACION-COMPANEROS.md), la [arquitectura](docs/01-ARQUITECTURA.md), la [guía de estudio](docs/11-GUIA-DE-ESTUDIO.md) o la [matriz académica](docs/10-CUMPLIMIENTO-UNIDAD-5.md). La [colección Postman](postman/Riblue.postman_collection.json) usa datos ficticios.

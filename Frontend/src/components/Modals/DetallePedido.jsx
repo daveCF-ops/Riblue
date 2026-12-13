@@ -1,7 +1,6 @@
 
-import React from 'react'; // Importa React para poder usar JSX.
 import { X } from 'lucide-react'; // Importa el icono de cierre del modal.
-import '../Categorias.css'; // Reutilizamos los estilos de Categorias.
+import '../../pages/Categorias/Categorias.css'; // Reutilizamos los estilos de Categorias.
 
 export default function DetallePedido({ mostrarModal, onClose, pedido }) {
   // Si el modal no debe mostrarse o no hay pedido, no renderiza nada.
@@ -68,7 +67,10 @@ export default function DetallePedido({ mostrarModal, onClose, pedido }) {
                 {pedido.productos && pedido.productos.map(prod => (
                   <tr key={prod.id} style={{ borderTop: '1px solid #e2e8f0' }}>
                     <td style={{ padding: '12px 10px', fontWeight: '500', color: '#1e293b' }}>{prod.nombre}</td>
-                    <td style={{ padding: '12px 10px', fontSize: '0.85rem', color: '#64748b' }}>{prod.unidad}</td>
+                    <td style={{ padding: '12px 10px', fontSize: '0.85rem', color: '#64748b' }}>
+                      {prod.cantidad == null ? prod.unidad : prod.cantidad + ' ' + prod.unidad}
+                      {prod.cantidad_recibida != null && <div>Recibido: {prod.cantidad_recibida} {prod.unidad}</div>}
+                    </td>
                     <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: '600', color: '#2563eb' }}>${prod.costo.toFixed(2)}</td>
                   </tr>
                 ))}

@@ -1,0 +1,75 @@
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: Backend/Dockerfile
+  environment:
+    MYSQL_HOST: mysql
+    MYSQL_USER: riblue
+    MYSQL_DATABASE: riblue_app
+    MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD}
+    MYSQL_TLS_CA: /riblue-ca/ca.pem
+    RIBLUE_HOST: 0.0.0.0
+    RIBLUE_ADMIN_EMAIL: ${RIBLUE_ADMIN_EMAIL:-admin@riblue.test}
+    RIBLUE_ADMIN_PASSWORD: ${RIBLUE_ADMIN_PASSWORD:?Define RIBLUE_ADMIN_PASSWORD}
+    RIBLUE_SECURITY_KEY: ${RIBLUE_SECURITY_KEY:-}
+    RIBLUE_SECURE_COOKIE: ${RIBLUE_SECURE_COOKIE:-0}
+    RIBLUE_PUBLIC_URL: ${RIBLUE_PUBLIC_URL:-http://localhost:8080}
+  volumes:
+    - mysql-ca:/riblue-ca:ro
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD}
+      MYSQL_USER: riblue
+      MYSQL_DATABASE: riblue_app
+    entrypoint: ["/bin/bash", "-c", "chown mysql:mysql /riblue-ca && exec docker-entrypoint.sh mysqld"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - mysql-ca:/riblue-ca
+      - ./docker/mysql-ca.sh:/docker-entrypoint-initdb.d/10-riblue-ca.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /riblue-ca/ca.pem && mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 4s
+      timeout: 3s
+      retries: 25
+  setup:
+    <<: *backend
+    command: ["node", "database/preparar.mjs"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [database]
+  backend:
+    <<: *backend
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    networks: [web, database]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/salud').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+  frontend:
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [web]
+    ports:
+      - "127.0.0.1:${RIBLUE_WEB_PORT:-8080}:80"
+
+networks:
+  web:
+  database:
+    internal: true
+
+volumes:
+  mysql-data:
+  mysql-ca:

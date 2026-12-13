@@ -1,0 +1,979 @@
+{
+  "info": {
+    "name": "Riblue · Unidad 5",
+    "description": "Usa una base de prueba. Ejecuta primero Entrar, luego altas de datos. Recibe el pedido antes de vender.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "empleadoPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoriaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tipoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "proveedorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "empleadoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "insumoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "concentradoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pedidoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "detallePedidoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ventaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "codigo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "admin@riblue.test",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación y dashboard",
+      "item": [
+        {
+          "name": "Salud",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/salud",
+            "description": "Comprueba disponibilidad sin sesión."
+          }
+        },
+        {
+          "name": "Entrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "Configura password de una cuenta de prueba. El cookie jar conserva la sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Entrar con segundo factor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "description": "Variante para cuentas con TOTP o respaldo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"codigo\": \"{{codigo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sesión",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/sesion",
+            "description": "Comprueba la cuenta autenticada."
+          }
+        },
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard",
+            "description": "Consulta indicadores desde MySQL."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clientes",
+      "item": [
+        {
+          "name": "Consultar clientes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clientes",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clientes",
+            "description": "Crea un cliente ficticio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Ejemplo\",\n  \"email\": \"ana@ejemplo.test\",\n  \"telefono\": \"5551234567\",\n  \"empresa\": \"CLIENTE FICTICIO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id_cliente != null) pm.collectionVariables.set(\"clienteId\", row.id_cliente);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}",
+            "description": "Actualiza los campos del cliente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"ANABEL\",\n  \"apellido\": \"Ejemplo\",\n  \"email\": \"ana@ejemplo.test\",\n  \"telefono\": \"5551234567\",\n  \"empresa\": \"CLIENTE FICTICIO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Baja lógica",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}",
+            "description": "Preserva registros relacionados."
+          }
+        },
+        {
+          "name": "Restaurar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}",
+            "description": "Restablece activo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorías y tipos",
+      "item": [
+        {
+          "name": "Consultar categorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categorias",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta categoría",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/categorias",
+            "description": "Crea la categoría de la demostración.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Helados de muestra\",\n  \"descripcion\": \"Categoría ficticia para la demostración\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id_categoria != null) pm.collectionVariables.set(\"categoriaId\", row.id_categoria);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar tipos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tipos",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta tipo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tipos",
+            "description": "Agrega un nuevo tipo de producto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Venta demo\",\n  \"descripcion\": \"Tipo de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"tipoId\", row.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar tipo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tipos/{{tipoId}}",
+            "description": "Cambia nombre o descripción.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Venta demo\",\n  \"descripcion\": \"Tipo de muestra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Subir tipo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tipos/{{tipoId}}",
+            "description": "Cambia su posición.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direccion\": \"arriba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "item": [
+        {
+          "name": "Consultar productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/productos",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/productos",
+            "description": "Ejecuta antes las altas de categoría y tipo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"HELADO DEMO\",\n  \"id_categoria\": {{categoriaId}},\n  \"id_tipo\": {{tipoId}},\n  \"precio\": 35,\n  \"stock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"productoId\", row.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/productos/{{productoId}}",
+            "description": "Modifica el precio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"HELADO DEMO\",\n  \"id_categoria\": {{categoriaId}},\n  \"id_tipo\": {{tipoId}},\n  \"precio\": 40,\n  \"stock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proveedores",
+      "item": [
+        {
+          "name": "Consultar proveedores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/proveedores",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/proveedores",
+            "description": "Registra datos ficticios.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresa\": \"FRUTAS DEMO\",\n  \"contacto\": \"Eva\",\n  \"telefono\": \"5550000012\",\n  \"email\": \"ventas@frutas.ejemplo.test\",\n  \"ciudad\": \"CIUDAD DEMO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"proveedorId\", row.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/proveedores/{{proveedorId}}",
+            "description": "Actualiza los datos de contacto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresa\": \"FRUTAS DEMO\",\n  \"contacto\": \"EVA EJEMPLO\",\n  \"telefono\": \"5550000012\",\n  \"email\": \"ventas@frutas.ejemplo.test\",\n  \"ciudad\": \"CIUDAD DEMO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Empleados",
+      "item": [
+        {
+          "name": "Consultar empleados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/empleados",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/empleados",
+            "description": "Define empleadoPassword local de al menos 12 caracteres.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"personal@riblue.test\",\n  \"nombre\": \"Personal demo\",\n  \"rol\": \"Empleado\",\n  \"password\": \"{{empleadoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"empleadoId\", row.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Baja de cuenta",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/empleados/{{empleadoId}}",
+            "description": "Desactiva la cuenta y revoca sus sesiones."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Almacén",
+      "item": [
+        {
+          "name": "Consultar insumos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/insumos",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Alta mango",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/insumos",
+            "description": "Crea saldo inicial ficticio para elaborar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"MANGO DEMO\",\n  \"unidad\": \"kg\",\n  \"existencia\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"insumoId\", row.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alta concentrado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/insumos",
+            "description": "Crea el insumo de salida con saldo cero.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"CONCENTRADO DEMO\",\n  \"unidad\": \"litro\",\n  \"existencia\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"concentradoId\", row.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Elaborar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/elaboraciones",
+            "description": "Consume mango y da entrada al concentrado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"referencia\": \"{{$guid}}\",\n  \"resultado\": {\n    \"id_insumo\": {{concentradoId}},\n    \"cantidad\": 1.5\n  },\n  \"insumos\": [\n    {\n      \"id_insumo\": {{insumoId}},\n      \"cantidad\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pedidos y recepción",
+      "item": [
+        {
+          "name": "Consultar pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Agendar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pedidos",
+            "description": "El pedido no modifica existencias.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_proveedor\": {{proveedorId}},\n  \"fechaEntrega\": \"{{$isoTimestamp}}\",\n  \"productos\": [\n    {\n      \"id_producto\": {{productoId}},\n      \"cantidad\": 8,\n      \"costo\": 120\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id != null) pm.collectionVariables.set(\"pedidoId\", row.id);",
+                  "  if (row.productos[0]?.id != null) pm.collectionVariables.set(\"detallePedidoId\", row.productos[0]?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar en tránsito",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}",
+            "description": "Si cambia el detalle se guarda el ID nuevo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_proveedor\": {{proveedorId}},\n  \"fechaEntrega\": \"{{$isoTimestamp}}\",\n  \"productos\": [\n    {\n      \"id_producto\": {{productoId}},\n      \"cantidad\": 8,\n      \"costo\": 120\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.productos[0]?.id != null) pm.collectionVariables.set(\"detallePedidoId\", row.productos[0]?.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recibir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}",
+            "description": "Confirma seis piezas como cantidad realmente recibida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Recibido\",\n  \"partidas\": [\n    {\n      \"id\": {{detallePedidoId}},\n      \"cantidad\": 6\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ventas",
+      "item": [
+        {
+          "name": "Consultar ventas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ventas",
+            "description": "Muestra los registros autorizados para la sesión."
+          }
+        },
+        {
+          "name": "Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ventas",
+            "description": "Registra forma de pago y consume una pieza en inventario.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_cliente\": {{clienteId}},\n  \"metodo_pago\": \"Efectivo\",\n  \"referencia\": \"{{$guid}}\",\n  \"items\": [\n    {\n      \"id_producto\": {{productoId}},\n      \"cantidad\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const row = pm.response.json();",
+                  "  if (row.id_venta != null) pm.collectionVariables.set(\"ventaId\", row.id_venta);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ventas/{{ventaId}}",
+            "description": "Devuelve la pieza una sola vez.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Cancelada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seguridad",
+      "item": [
+        {
+          "name": "Estado del segundo factor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/seguridad",
+            "description": "Muestra el estado de la cuenta autenticada."
+          }
+        },
+        {
+          "name": "Solicitar recuperación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/recuperacion",
+            "description": "Usa modo local y revisa la bandeja privada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cerrar demostración",
+      "item": [
+        {
+          "name": "Salir",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/salir",
+            "description": "Invalida la sesión actual. Ejecútalo al final de la demo."
+          }
+        }
+      ]
+    }
+  ]
+}

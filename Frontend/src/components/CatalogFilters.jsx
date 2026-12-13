@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import CatalogSort from './CatalogSort';
+import CatalogSort from './CatalogSort.jsx';
 import './CatalogFilters.css';
 
 export default function CatalogFilters({ catalog, placeholder, children }) {

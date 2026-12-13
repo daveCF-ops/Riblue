@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Package, Tags, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Martini, PanelLeft, Contact } from 'lucide-react';
-import { api } from '../api';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Package, Tags, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Martini, PanelLeft, Contact, Warehouse, FileText } from 'lucide-react';
+import { api } from '../api/client.js';
 
 const pages = [
   ['inicio', 'Inicio', LayoutGrid],
@@ -10,6 +10,7 @@ const pages = [
   ['ventas', 'Ventas', ShoppingCart],
   ['clientes', 'Clientes', Users],
   ['proveedores', 'Proveedores', Truck],
+  ['almacen', 'Almacén', Warehouse],
 ];
 
 export default function Menu({ user, onLogout }) {
@@ -31,16 +32,17 @@ export default function Menu({ user, onLogout }) {
       <nav aria-label="Menú principal">
         <h2>Menú principal</h2>
         {pages.map(link)}
-        {user.rol === 'Administrador' && <><h2>Administración</h2>{link(['empleados', 'Empleados', Contact])}</>}
+        {user.rol === 'Administrador' && <><h2>Administración</h2>{link(['empleados', 'Empleados', Contact])}{link(['informes', 'Informes', FileText])}</>}
       </nav>
       <footer>Sistema administrativo</footer>
     </aside>}
     <main className="rib-main">
       <header className="rib-header">
         <button className="rib-toggle" aria-label="Alternar menú" aria-expanded={open} aria-controls="rib-navigation" onClick={() => setOpen(!open)}><PanelLeft size={20} /></button>
-        <div><h1>{home ? 'Panel principal' : pages.find(([key]) => pathname === '/' + key)?.[1] || 'Empleados'}</h1>
+        <div><h1>{home ? 'Panel principal' : pages.find(([key]) => pathname === '/' + key)?.[1] ||
+          ({ '/seguridad': 'Seguridad', '/informes': 'Informes' }[pathname] ?? 'Empleados')}</h1>
           {home && <p>Resumen general del negocio</p>}</div>
-        <div className="rib-account"><span>{user.nombre[0].toUpperCase()}</span><b>{user.nombre}</b></div>
+        <Link className="rib-account" to="/seguridad" aria-label="Seguridad de mi cuenta"><span>{user.nombre[0].toUpperCase()}</span><b>{user.nombre}</b></Link>
         <button className="rib-logout" onClick={logout}><LogOut size={18} /> Cerrar sesión</button>
       </header>
       {error && <p className="rib-error" role="alert">{error}</p>}
