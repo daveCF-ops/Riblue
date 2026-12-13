@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS `ventas` (
   `direccion_entrega` varchar(200) DEFAULT NULL,
   `estado_venta` varchar(30) DEFAULT NULL
 ,
+  fecha_cancelacion DATETIME(3),
   cliente_nombre VARCHAR(1000), activo TINYINT NOT NULL DEFAULT 1,
   PRIMARY KEY (`id_venta`),
   CONSTRAINT `ventas_ibfk_1` FOREIGN KEY (`id_cliente`) REFERENCES `clientes` (`id_cliente`),
@@ -205,6 +206,7 @@ CREATE TABLE IF NOT EXISTS insumos (
   nombre VARCHAR(191) NOT NULL UNIQUE,
   unidad VARCHAR(50) NOT NULL,
   existencia DECIMAL(15,3) NOT NULL DEFAULT 0,
+  fecha_baja DATETIME(3),
   activo TINYINT NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

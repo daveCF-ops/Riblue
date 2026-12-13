@@ -5,7 +5,7 @@ RUN npm ci --omit=dev
 COPY Backend/app.mjs Backend/server.mjs ./
 COPY Backend/config ./config
 COPY Backend/controllers ./controllers
-COPY Backend/database/preparar.mjs Backend/database/schema.sql ./database/
+COPY Backend/database/preparar.mjs Backend/database/auditar.mjs Backend/database/schema.sql Backend/database/demo.mjs Backend/database/demo.sql ./database/
 COPY Backend/middlewares ./middlewares
 COPY Backend/repositories ./repositories
 COPY Backend/routes ./routes

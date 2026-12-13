@@ -1,3 +1,4 @@
+import Ventana from '../components/Ventana.jsx';
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
@@ -21,11 +22,11 @@ function FormularioCategoria({ error, busy, onClose, onSave, categoriaEditando }
   };
 
   return (
-    <div className="modal-overlay"> {/* Fondo que cubre la página detrás del modal. */}
+    <Ventana> {/* Fondo que cubre la página detrás del modal. */}
       <div className="modal-content"> {/* Contenedor principal del formulario. */}
         <div className="modal-header">
           <h3>{categoriaEditando ? 'Editar Categoría' : 'Nueva Categoría'}</h3> {/* Cambia el título según la acción. */}
-          <button className="btn-cerrar" onClick={onClose}> {/* Botón para cerrar el modal. */}
+          <button className="btn-cerrar" aria-label="Cerrar" onClick={onClose}> {/* Botón para cerrar el modal. */}
             <X size={20} /> {/* Muestra el icono de cerrar. */}
           </button>
         </div>
@@ -72,7 +73,7 @@ function FormularioCategoria({ error, busy, onClose, onSave, categoriaEditando }
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }
 

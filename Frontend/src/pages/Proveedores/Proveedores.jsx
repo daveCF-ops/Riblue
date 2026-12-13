@@ -1,3 +1,5 @@
+import { Estado, Folio } from '../../components/Indicadores.jsx';
+import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import CatalogFilters from '../../components/CatalogFilters.jsx';
 import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
@@ -14,6 +16,7 @@ import DetallePedido from '../../components/Modals/DetallePedido.jsx'; // Import
 import './Proveedores.css';
 
 function Proveedores() {
+  const [confirmar, confirmacion] = useConfirmacion();
   const { rol } = useOutletContext();
   const admin = rol === "Administrador";
   const { rows: proveedores, error, busy, change } = useRecords('proveedores');
@@ -37,7 +40,7 @@ function Proveedores() {
     if (await change(proveedorEditando ? 'PUT' : 'POST', proveedorEditando?.id, data)) cerrarModal();
   };
   const handleEliminar = async id => {
-    if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
+    if (await confirmar('¿Dar de baja este registro? Se conservará su historial.')) await change('DELETE', id);
   };
 
   const handleGuardarPedido = async data => {
@@ -55,7 +58,7 @@ function Proveedores() {
   const results = catalog.results.filter(provider => !city || provider.ciudad === city);
 
   return (
-    <div className="proveedor-container">
+    <div className="proveedor-container rib-card admin-card">{confirmacion}
       {(error || inventory.error || (!pedidoFormulario && !pedidoRecepcion && orders.error)) &&
         <p className="rib-error" role="alert">{error || inventory.error || orders.error}</p>}
       {busy && <p role="status">Cargando…</p>}
@@ -86,16 +89,16 @@ function Proveedores() {
       <div className="tabla-container">
         <table className="tabla-proveedores">
           <thead>
-            <tr><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Ciudad</th>{admin && <><th>Estado</th><th>Acciones</th></>}</tr>
+            <tr><th>Folio</th><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Ciudad</th>{admin && <><th>Estado</th><th>Acciones</th></>}</tr>
           </thead>
           <tbody>
             {results.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id}><td><Folio id={p.id} /></td>
                 <td>{p.empresa}</td>
                 <td>{p.contacto}</td>
                 <td>{p.telefono}</td>
                 <td>{p.ciudad || '—'}</td>
-                {admin && <><td>{p.activo ? "Activo" : "Inactivo"}</td><td className="acciones">
+                {admin && <><td><Estado valor={p.activo ? "Activo" : "Inactivo"} /></td><td className="acciones">
                   {admin && <button className="btn-accion btn-editar" onClick={() => abrirModalEditar(p)}><Edit size={16} /></button>}
                   {p.activo ? <button className="btn-accion btn-eliminar" title="Desactivar proveedor" onClick={() => handleEliminar(p.id)}><Trash2 size={16} /></button> : <RestoreButton disabled={busy} onClick={() => change("PATCH", p.id, { activo: true })} />}
                 </td></>}
@@ -114,15 +117,13 @@ function Proveedores() {
         {pedidos.length === 0 ? (
           <p style={{ color: '#64748b' }}>No hay pedidos agendados.</p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '16px' }}>
             {pedidos.map(pedido => (
               <div key={pedido.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <strong style={{ color: '#1e293b' }}>Pedido a {pedido.proveedor}</strong>
-                  <span style={{ fontSize: '0.75rem', background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: '12px', fontWeight: '600' }}>
-                    {pedido.estado}
-                  </span>
+                  <strong style={{ color: '#1e293b' }}>Pedido <Folio id={pedido.id} /> · {pedido.proveedor}</strong>
+                  <Estado valor={pedido.estado} />
                 </div>
 
                 <div style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '8px' }}>
@@ -133,6 +134,7 @@ function Proveedores() {
                   {pedido.productos && pedido.productos.map(prod => (
                     <li key={prod.id} style={{ fontSize: '0.8rem', color: '#475569', marginBottom: '4px' }}>
                       • {prod.nombre} <span>({prod.cantidad == null ? prod.unidad : prod.cantidad + ' ' + prod.unidad})</span>
+                      {prod.cantidad_recibida != null && <span> · Recibido: {prod.cantidad_recibida} {prod.unidad} · Diferencia: {Number((prod.cantidad_recibida - prod.cantidad).toFixed(3))}</span>}
                     </li>
                   ))}
                 </ul>
@@ -151,7 +153,7 @@ function Proveedores() {
                 {admin && pedido.activo && pedido.estado === 'En tránsito' && <div className="rib-actions">
                   <button disabled={orders.busy || inventory.busy} onClick={() => setPedidoFormulario(pedido)}>Editar pedido</button>
                   <button disabled={orders.busy} onClick={() => setPedidoRecepcion(pedido)}>Recibir pedido</button>
-                  <button disabled={orders.busy} onClick={() => orders.change('PATCH', pedido.id, { estado: 'Cancelado' })}>Cancelar pedido</button>
+                  <button disabled={orders.busy} onClick={async () => { if (await confirmar("¿Cancelar este pedido?")) await orders.change('PATCH', pedido.id, { estado: 'Cancelado' }); }}>Cancelar pedido</button>
                 </div>}
               </div>
             ))}
@@ -177,6 +179,7 @@ function Proveedores() {
       />}
       {pedidoRecepcion && <FormularioRecepcion pedido={pedidoRecepcion} busy={orders.busy} error={orders.error}
         onClose={() => setPedidoRecepcion(null)}
+        onCompletar={() => { setPedidoFormulario(pedidoRecepcion); setPedidoRecepcion(null); }}
         onSave={async partidas => {
           if (await orders.change('PATCH', pedidoRecepcion.id, { estado: 'Recibido', partidas })) setPedidoRecepcion(null);
         }} />}

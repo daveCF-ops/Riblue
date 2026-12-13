@@ -1,3 +1,6 @@
+import Ventana from '../../components/Ventana.jsx';
+import { Estado, Folio } from '../../components/Indicadores.jsx';
+import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Edit, Plus, UserX, X } from 'lucide-react';
@@ -8,6 +11,7 @@ import RestoreButton from '../../components/RestoreButton.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
 
 export default function Empleados() {
+  const [confirmar, confirmacion] = useConfirmacion();
   const user = useOutletContext();
   const { rows, busy, error, change } = useRecords('empleados');
   const [editing, setEditing] = useState(null);
@@ -24,14 +28,14 @@ export default function Empleados() {
     data.activo = data.activo === 'on';
     if (await change(editing.id ? 'PUT' : 'POST', editing.id, data)) setEditing(null);
   }
-  return <section className="rib-card">
+  return <section className="rib-card admin-card">{confirmacion}
     <div className="rib-card-heading catalog-header">
       <h2>Gestión de empleados</h2>
       <button className="btn-agregar" onClick={() => setEditing({ activo: 1 })}><Plus size={18} /> Nuevo empleado</button>
     </div>
     {!editing && error && <p className="rib-error" role="alert">{error}</p>}
-    {editing && <div className="modal-overlay">
-      <div className="modal-content employee-modal" role="dialog" aria-modal="true" aria-labelledby="employee-form-title">
+    {editing && <Ventana>
+      <div className="modal-content employee-modal" aria-labelledby="employee-form-title">
         <div className="modal-header">
           <h3 id="employee-form-title">{editing.id ? 'Editar empleado' : 'Nuevo empleado'}</h3>
           <button type="button" className="btn-cerrar" aria-label="Cerrar" onClick={() => setEditing(null)}><X size={20} /></button>
@@ -63,7 +67,7 @@ export default function Empleados() {
           </div>
         </form>
       </div>
-    </div>}
+    </Ventana>}
     <div className="catalog-toolbar">
 
       <CatalogFilters catalog={catalog} placeholder="Buscar empleados">
@@ -76,15 +80,15 @@ export default function Empleados() {
     </div>
     {!busy && results.length === 0 && <p className="catalog-empty" role="status">No se encontraron registros.</p>}
     <div className="rib-scroll">
-      <table className="rib-table"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
-        <tbody>{results.map(row => <tr key={row.id}>
+      <table className="rib-table"><thead><tr><th>Folio</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>{results.map(row => <tr key={row.id}><td><Folio id={row.id} /></td>
           <td>{row.nombre}</td><td>{row.email}</td><td>{row.rol}</td>
-          <td><span className={row.activo ? 'employee-status is-active' : 'employee-status'}>{row.activo ? 'Activo' : 'Inactivo'}</span></td>
+          <td><Estado valor={row.activo ? 'Activo' : 'Inactivo'} /></td>
           <td><div className="tabla-acciones">
             <button type="button" className="btn-accion btn-editar" title="Editar" aria-label="Editar" onClick={() => setEditing(row)}><Edit size={16} /></button>
             {row.id !== user.id && (row.activo
-              ? <button type="button" className="btn-accion btn-eliminar" title="Desactivar" aria-label="Desactivar" disabled={busy} onClick={() => {
-              if (window.confirm('¿Desactivar esta cuenta?')) change('DELETE', row.id);
+              ? <button type="button" className="btn-accion btn-eliminar" title="Desactivar" aria-label="Desactivar" disabled={busy} onClick={async () => {
+              if (await confirmar('¿Desactivar esta cuenta?')) change('DELETE', row.id);
               }}><UserX size={16} /></button>
               : <RestoreButton disabled={busy} onClick={() => change('PATCH', row.id, { activo: true })} />
             )}

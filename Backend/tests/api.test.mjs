@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID, createDecipheriv } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
@@ -104,6 +104,21 @@ test('API Express sobre un esquema aislado: roles, CRUD, stock, TOTP y correo', 
       assert.equal((await api('tipos')).find(row => row.id === descartable.id).fecha_baja,null);
       const tipo = (await api('tipos')).find(row => row.codigo === 'fisico');
       producto = await api('productos','POST',{nombre:'Helado de mango',id_categoria:categoria.id_categoria,id_tipo:tipo.id,precio:40,stock:0});
+      const custom = await api('tipos','POST',{nombre:'Tipo temporal'});
+      const customPath = 'tipos/' + custom.id;
+      await api('tipos','PATCH',{orden:[custom.id]},409);
+      const orden = (await api('tipos')).filter(row => row.activo).map(row => row.id).reverse();
+      assert.deepEqual((await api('tipos','PATCH',{orden})).filter(row => row.activo).map(row => row.id), orden);
+      const articulo = await api('productos','POST',{nombre:'Helado temporal',id_categoria:categoria.id_categoria,id_tipo:custom.id,precio:1,stock:0});
+      const articuloPath = 'productos/' + articulo.id;
+      await api(customPath,'DELETE',undefined,409);
+      await api(articuloPath,'DELETE');
+      await api(customPath,'DELETE');
+      await api(customPath,'DELETE',{definitiva:true},409);
+      assert.equal((await api(articuloPath,'PUT',{id_tipo:tipo.id})).id_tipo,tipo.id);
+      await api(customPath,'DELETE',{definitiva:true});
+      assert.ok(!(await api('tipos')).some(row => row.id === custom.id));
+      await api('tipos/' + tipo.id,'DELETE',undefined,409);
       insumo = await api('insumos','POST',{nombre:'Mango',unidad:'kg'});
       concentrado = await api('insumos','POST',{nombre:'Concentrado de mango',unidad:'litro'});
     });
@@ -120,7 +135,7 @@ test('API Express sobre un esquema aislado: roles, CRUD, stock, TOTP y correo', 
       const recibidos = await Promise.all([api(path,'PATCH',{estado:'Recibido',partidas}),api(path,'PATCH',{estado:'Recibido',partidas})]);
       assert.deepEqual(recibidos[0].productos.map(row => row.cantidad_recibida),[4.25,2]);
       assert.equal(await stock(insumo.id),4.25);
-      assert.equal((await api('productos'))[0].stock,2);
+      assert.equal((await api('productos')).find(row => row.id === producto.id).stock,2);
       const lote = { referencia:randomUUID(),resultado:{id_insumo:concentrado.id,cantidad:1.5},insumos:[{id_insumo:insumo.id,cantidad:2.25}] };
       await Promise.all([api('elaboraciones','POST',lote),api('elaboraciones','POST',lote)]);
       assert.equal(await stock(insumo.id),2);
@@ -138,12 +153,17 @@ test('API Express sobre un esquema aislado: roles, CRUD, stock, TOTP y correo', 
       const registro = resultados.find(row => row.status === 'fulfilled').value;
       assert.equal(registro.total,80);
       const path = 'ventas/' + registro.id_venta;
+      await api(path,'DELETE',undefined,405);
       await Promise.all([api(path,'PATCH',{estado:'Cancelada'}),api(path,'PATCH',{estado:'Cancelada'})]);
-      assert.equal((await api('productos'))[0].stock,2);
+      const detalle = await api(path);
+      assert.equal(detalle.estado,'Cancelada');
+      assert.equal(detalle.items.length,1);
+      assert.ok(detalle.empleado && detalle.fecha_cancelacion);
+      assert.equal((await api('productos')).find(row => row.id === producto.id).stock,2);
       const misma = {...venta,referencia:randomUUID()};
       const [a,b] = await Promise.all([api('ventas','POST',misma),api('ventas','POST',misma)]);
       assert.equal(a.id_venta,b.id_venta);
-      assert.equal((await api('productos'))[0].stock,0);
+      assert.equal((await api('productos')).find(row => row.id === producto.id).stock,0);
     });
 
     await t.test('TOTP sin reutilización, código de respaldo y correo local de un solo uso', async () => {

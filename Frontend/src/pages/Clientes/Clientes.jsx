@@ -1,3 +1,5 @@
+import { Estado, Folio } from '../../components/Indicadores.jsx';
+import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import CatalogFilters from '../../components/CatalogFilters.jsx';
 import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
@@ -11,6 +13,7 @@ import FormularioCliente from '../../formularios/FormularioCliente.jsx'; // Impo
 import './Clientes.css'; // Importa los estilos CSS.
 
 function Clientes() {
+  const [confirmar, confirmacion] = useConfirmacion();
   const { rol } = useOutletContext();
   const admin = rol === "Administrador";
   // Estado inicial con UN SOLO cliente por defecto
@@ -37,7 +40,7 @@ function Clientes() {
   const [approvalId, setApprovalId] = useState(null);
   const handleEliminar = async id => {
     if (!admin) return setApprovalId(id);
-    if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
+    if (await confirmar('¿Dar de baja este registro? Se conservará su historial.')) await change('DELETE', id);
   };
 
   const catalog = useCatalog(clientes, c => [`#${c.id_cliente}`, c.nombre, c.apellido, c.email, c.telefono, c.empresa], [
@@ -48,8 +51,8 @@ function Clientes() {
   const results = catalog.results;
 
   return (
-    <div className="cliente-container"> {/* Contenedor principal de la sección. */}
-      {approvalId !== null && <AutorizarBaja title="Eliminar cliente" busy={busy} error={error}
+    <div className="cliente-container rib-card admin-card">{confirmacion} {/* Contenedor principal de la sección. */}
+      {approvalId !== null && <AutorizarBaja title="Dar de baja cliente" busy={busy} error={error}
         onClose={() => setApprovalId(null)} onApprove={async credentials => {
           if (await change('DELETE', approvalId, credentials)) setApprovalId(null);
         }} />}
@@ -71,7 +74,7 @@ function Clientes() {
         <table className="tabla-clientes"> {/* Tabla donde se muestran los clientes. */}
           <thead> {/* Encabezado de la tabla. */}
             <tr>
-              <th>ID</th>
+              <th>Folio</th>
               <th>Nombre</th>{admin && <th>Estado</th>}
               <th>Email</th>
               <th>Teléfono</th>
@@ -82,9 +85,8 @@ function Clientes() {
           </thead>
           <tbody> {/* Contenido de la tabla. */}
             {results.map((cliente) => ( // Recorre la lista para mostrar cada cliente.
-              <tr key={cliente.id_cliente}> {/* Crea una fila identificada por el ID del cliente. */}
-                <td>#{cliente.id_cliente}</td> {/* Muestra el identificador. */}
-                <td>{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}</td>{admin && <td>{cliente.activo ? 'Activo' : 'Inactivo'}</td>} {/* Muestra el nombre. */}
+              <tr key={cliente.id_cliente}><td><Folio id={cliente.id_cliente} /></td> {/* Crea una fila identificada por el ID del cliente. */}
+                <td>{[cliente.nombre, cliente.apellido].filter(Boolean).join(' ')}</td>{admin && <td><Estado valor={cliente.activo ? 'Activo' : 'Inactivo'} /></td>} {/* Muestra el nombre. */}
                 <td>{cliente.email}</td> {/* Muestra el correo electrónico. */}
                 <td>{cliente.telefono || '-'}</td> {/* Muestra el teléfono o un guion si está vacío. */}
                 <td>{cliente.empresa || '-'}</td> {/* Muestra la empresa o un guion si está vacía. */}
@@ -101,7 +103,7 @@ function Clientes() {
                     {cliente.activo ? <button
                       className="btn-accion btn-eliminar"
                       onClick={() => handleEliminar(cliente.id_cliente)} // Elimina el cliente seleccionado.
-                      title="Eliminar"
+                      title="Dar de baja"
                     >
                       <Trash2 size={16} />
                     </button> : admin && <RestoreButton disabled={busy} onClick={() => change("PATCH", cliente.id_cliente, { activo: true })} />}

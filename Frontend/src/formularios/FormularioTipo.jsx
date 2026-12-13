@@ -1,3 +1,4 @@
+import Ventana from '../components/Ventana.jsx';
 import { X } from 'lucide-react';
 import '../pages/Categorias/Categorias.css';
 
@@ -10,8 +11,8 @@ export default function FormularioTipo({ error, busy, mostrarModal, onClose, onS
   }
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="tipo-form-title">
+    <Ventana>
+      <div className="modal-content" aria-labelledby="tipo-form-title">
         <div className="modal-header">
           <h3 id="tipo-form-title">{tipoEditando ? 'Editar tipo' : 'Nuevo tipo'}</h3>
           <button type="button" className="btn-cerrar" aria-label="Cerrar" onClick={onClose}><X size={20} /></button>
@@ -34,6 +35,6 @@ export default function FormularioTipo({ error, busy, mostrarModal, onClose, onS
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }

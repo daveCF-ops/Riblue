@@ -5,7 +5,7 @@ x-backend: &backend
   environment:
     MYSQL_HOST: mysql
     MYSQL_USER: riblue
-    MYSQL_DATABASE: riblue_app
+    MYSQL_DATABASE: ${MYSQL_DATABASE:-riblue_app}
     MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD}
     MYSQL_TLS_CA: /riblue-ca/ca.pem
     RIBLUE_HOST: 0.0.0.0
@@ -24,7 +24,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD}
       MYSQL_USER: riblue
-      MYSQL_DATABASE: riblue_app
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-riblue_app}
     entrypoint: ["/bin/bash", "-c", "chown mysql:mysql /riblue-ca && exec docker-entrypoint.sh mysqld"]
     volumes:
       - mysql-data:/var/lib/mysql

@@ -1,3 +1,4 @@
+import Ventana, { Cerrar } from '../components/Ventana.jsx';
 
 import { useState } from 'react';
 import '../pages/Categorias/Categorias.css';
@@ -21,15 +22,16 @@ export default function FormularioProducto({ error, busy, onClose, onSave, produ
 
   return (
 
-    <div className="modal-overlay" style={{ alignItems: 'flex-start', overflowY: 'auto', padding: '20px' }}>
-      <div className="modal-content" style={{ maxWidth: '550px', padding: '32px', margin: 'auto' }}>
+    <Ventana>
+      <div className="modal-content">
         
         {/* Título dinámico según si se está editando o creando un producto. */}
-        <div className="modal-header" style={{ marginBottom: '24px' }}>
+        <div className="modal-header">
           <h3 style={{ margin: 0 }}>{productoEditando ? 'Editar Producto' : 'Nuevo Producto'}</h3>
+          <Cerrar />
         </div>
         
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={handleSubmit} className="categoria-form">
           {error && <p className="rib-error" role="alert">{error}</p>}
           {/* Campos de texto: nombre y categoría. */}
           <div className="form-group">
@@ -54,7 +56,7 @@ export default function FormularioProducto({ error, busy, onClose, onSave, produ
           </div>
           
           {/* Campos numéricos: precio y stock, en una fila. */}
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div className="form-row">
             <div className="form-group" style={{ flex: 1 }}>
               <label>Precio de Venta ($)</label>
               <input name="precio" type="number" min="0" step="0.01" value={formData.precio} onChange={handleChange} required placeholder="0.00" />
@@ -73,6 +75,6 @@ export default function FormularioProducto({ error, busy, onClose, onSave, produ
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }

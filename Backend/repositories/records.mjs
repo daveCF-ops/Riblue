@@ -6,12 +6,12 @@ const tables = {
   proveedores: ['proveedores', 'id_proveedor', { empresa: 'nombre_comercial', contacto: 'contacto_vendedor', telefono: 'telefono', email: 'email', ciudad: 'ciudad' }],
   insumos: ['insumos', 'id_insumo', { nombre: 'nombre', unidad: 'unidad', existencia: 'existencia' }],
   pedidos: ['pedidos', 'id_pedido', { id_proveedor: 'id_proveedor', proveedor: 'proveedor', fechaEntrega: 'fecha_entrega', fechaPedido: 'fecha_pedido', costoTotal: 'costo_total', estado: 'estado' }],
-  ventas: ['ventas', 'id_venta', { id_cliente: 'id_cliente', id_empleado: 'id_empleado', cliente_nombre: 'cliente_nombre', metodo_pago: 'tipo_pago', fecha: 'fecha', total: 'total', estado: 'estado_venta' }],
+  ventas: ['ventas', 'id_venta', { id_cliente: 'id_cliente', id_empleado: 'id_empleado', cliente_nombre: 'cliente_nombre', metodo_pago: 'tipo_pago', fecha: 'fecha', total: 'total', estado: 'estado_venta', fecha_cancelacion: 'fecha_cancelacion' }],
 };
 
 const publicId = mod => ({ clientes: 'id_cliente', categorias: 'id_categoria', ventas: 'id_venta' })[mod] || 'id';
 const money = new Set(['precio', 'total', 'costoTotal']);
-const dates = new Set(['fecha', 'fechaEntrega', 'fechaPedido', 'fecha_registro', 'fecha_baja']);
+const dates = new Set(['fecha', 'fechaEntrega', 'fechaPedido', 'fecha_registro', 'fecha_baja', 'fecha_cancelacion']);
 const dbValue = (key, value) => dates.has(key) && value ? new Date(value) : value;
 
 export function records(execute) {
@@ -20,7 +20,8 @@ export function records(execute) {
     const order = mod === 'tipos' ? 'orden IS NULL, orden, id_Tipo' : pk + ' DESC';
     const select = mod === 'productos'
       ? 'SELECT t.*, c.nombre AS categoria FROM productos t LEFT JOIN categorias c USING (id_categoria)'
-      : `SELECT t.* FROM ${table} t`;
+      : mod === 'categorias' ? 'SELECT t.*, (SELECT COUNT(*) FROM productos p WHERE p.id_categoria=t.id_categoria) AS productos_asociados FROM categorias t'
+      : mod === 'ventas' ? 'SELECT t.*, e.nombre AS empleado FROM ventas t LEFT JOIN empleados e USING (id_empleado)' : `SELECT t.* FROM ${table} t`;
     const rows = await execute(`${select}${id ? ' WHERE t.' + pk + '=?' : ''} ORDER BY ${order}`, ...(id ? [id] : []));
     const child = mod === 'ventas' ? 'detalle_venta' : mod === 'pedidos' ? 'detalle_pedido' : null;
     const children = child && rows.length
@@ -47,6 +48,8 @@ export function records(execute) {
         data[key] = money.has(key) || key === 'existencia' ? Number(value) : dates.has(key) && value ? new Date(value).toISOString() : value;
       }
       if (mod === 'productos') data.categoria = row.categoria || '';
+      if (mod === 'categorias') data.productos_asociados = Number(row.productos_asociados);
+      if (mod === 'ventas') data.empleado = row.empleado;
       if (child) data[mod === 'ventas' ? 'items' : 'productos'] = grouped.get(row[pk]) || [];
       return data;
     });

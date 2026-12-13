@@ -1,6 +1,8 @@
+import Ventana from '../components/Ventana.jsx';
+import { Estado } from '../components/Indicadores.jsx';
 import { formatMoney } from '../utils/fields.js';
 import { useState } from 'react';
-import { X, Plus, Trash2 } from 'lucide-react';
+import { X, Edit, Plus, Trash2 } from 'lucide-react';
 
 function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categorias = [], productos = [], tipos = [] }) {
   const [idCliente, setIdCliente] = useState('');
@@ -13,6 +15,30 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
   const [precioUnitario, setPrecioUnitario] = useState('');
 
   const [itemsVenta, setItemsVenta] = useState([]);
+
+  const [edicion, setEdicion] = useState(null);
+  const seleccionado = productos.find(p => String(p.id_producto) === productoId);
+  const servicio = seleccionado && tipos.some(tipo => tipo.id === seleccionado.id_tipo && tipo.codigo === 'servicio');
+  const reservado = itemsVenta.reduce((total, fila) => fila.id_producto === seleccionado?.id_producto &&
+    fila.id_item !== edicion ? total + fila.cantidad : total, 0);
+  const disponible = seleccionado && !servicio ? Math.max(0, seleccionado.stock - reservado) : null;
+  const cantidadValida = Number.isInteger(Number(cantidad)) && Number(cantidad) > 0 &&
+    (disponible === null || Number(cantidad) <= disponible);
+
+  function limpiar() {
+    setEdicion(null);
+    setProductoId('');
+    setPrecioUnitario('');
+    setCantidad(1);
+  }
+
+  function editarItem(item) {
+    setCategoriaFiltro('');
+    setTipoFiltro('');
+    setEdicion(item.id_item);
+    handleSeleccionarProducto(String(item.id_producto));
+    setCantidad(item.cantidad);
+  }
 
   const [referencia] = useState(() => crypto.randomUUID());
 
@@ -30,12 +56,12 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
   };
 
   const handleAgregarItem = () => {
-    if (!productoId || cantidad <= 0 || precioUnitario === '') return;
+    if (!seleccionado || !cantidadValida || precioUnitario === '') return;
 
-    const prodInfo = productos.find((p) => String(p.id_producto) === String(productoId));
+    const prodInfo = seleccionado;
 
     const nuevoItem = {
-      id_item: Date.now(),
+      id_item: edicion ?? crypto.randomUUID(),
       id_producto: prodInfo.id_producto,
       nombre: prodInfo.nombre,
       categoria: prodInfo.categoria_nombre || 'General',
@@ -45,14 +71,13 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
       subtotal: Number(cantidad) * Number(precioUnitario)
     };
 
-    setItemsVenta([...itemsVenta, nuevoItem]);
-
-    setProductoId('');
-    setPrecioUnitario('');
-    setCantidad(1);
+    setItemsVenta(items => edicion === null ? [...items, nuevoItem] :
+      items.map(item => item.id_item === edicion ? nuevoItem : item));
+    limpiar();
   };
 
   const handleEliminarItem = (id_item) => {
+    if (edicion === id_item) limpiar();
     setItemsVenta(itemsVenta.filter((item) => item.id_item !== id_item));
   };
 
@@ -60,7 +85,7 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (itemsVenta.length === 0) return;
+    if (!itemsVenta.length || edicion !== null) return;
 
     const clienteObj = clientes.find((c) => String(c.id_cliente) === String(idCliente));
 
@@ -77,11 +102,11 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
   };
 
   return (
-    <div className="modal-overlay"> {/* Fondo que cubre la página detrás del modal. */}
+    <Ventana> {/* Fondo que cubre la página detrás del modal. */}
       <div className="modal-content modal-venta-content"> {/* Contenedor principal del formulario de venta. */}
         <div className="modal-header">
           <h3>Registrar Nueva Venta</h3>
-          <button className="btn-cerrar" onClick={onClose}> {/* Botón para cerrar el formulario. */}
+          <button className="btn-cerrar" aria-label="Cerrar" onClick={onClose}> {/* Botón para cerrar el formulario. */}
             <X size={20} /> {/* Muestra el icono de cerrar. */}
           </button>
         </div>
@@ -116,7 +141,7 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
 
           {/* Buscador de Productos reorganizado */}
           <div className="agregar-producto-box">
-            <h4>Buscador de Productos</h4>
+            <h4>{edicion ? 'Editar partida' : 'Buscador de productos'}</h4>
             <label className="form-group">Tipo de producto
               <select value={tipoFiltro} onChange={event => {
                 setTipoFiltro(event.target.value);
@@ -162,7 +187,7 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
               <input
                 type="number"
                 min="1"
-                placeholder="Cantidad"
+                placeholder="Cantidad" aria-label="Cantidad" max={disponible || undefined}
                 value={cantidad}
                 onChange={(e) => setCantidad(e.target.value)}
               />
@@ -176,10 +201,17 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
             </div>
 
             {/* Contenedor del botón verde centrado */}
+            <p aria-live="polite">{seleccionado && (servicio ? 'Servicio sin control de existencias' :
+              <>Disponible: {disponible} · En otras partidas: {reservado}
+                {cantidadValida && <> · Restantes después de agregar: {disponible - Number(cantidad)}</>}
+                {!cantidadValida && Number(cantidad) > disponible && <> · La cantidad supera la existencia disponible</>}
+                <Estado valor={disponible === 0 ? 'Agotado' : disponible <= 5 ? 'Stock bajo' : 'Disponible'} />
+              </>)}</p>
             <div className="btn-agregar-wrapper">
-              <button type="button" className="btn-agregar-item" onClick={handleAgregarItem}> {/* Ejecuta la función para agregar el producto. */}
-                <Plus size={16} /> Agregar al ticket
+              <button type="button" className="btn-agregar-item" disabled={!seleccionado || !cantidadValida} onClick={handleAgregarItem}> {/* Ejecuta la función para agregar el producto. */}
+                {edicion ? <><Edit size={16} /> Guardar partida</> : <><Plus size={16} /> Agregar al ticket</>}
               </button>
+              {edicion && <button type="button" className="rib-outline" onClick={limpiar}>Cancelar edición</button>}
             </div>
           </div>
 
@@ -212,6 +244,7 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
                       <td>{item.cantidad}</td> {/* Muestra la cantidad. */}
                       <td>{formatMoney(item.subtotal)}</td> {/* Muestra el subtotal con dos decimales. */}
                       <td>
+                        <button type="button" className="btn-accion btn-editar" aria-label={"Editar " + item.nombre} onClick={() => editarItem(item)}><Edit size={14} /></button>
                         <button
                           type="button"
                           className="btn-accion btn-eliminar"
@@ -239,14 +272,14 @@ function FormularioVenta({ error, busy, onClose, onSave, clientes = [], categori
             <button
               type="submit"
               className="btn-guardar"
-              disabled={busy || itemsVenta.length === 0}
+              disabled={busy || !itemsVenta.length || edicion !== null}
             >
               Registrar Venta
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }
 

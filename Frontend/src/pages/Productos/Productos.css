@@ -60,25 +60,25 @@
 }
 
 .tabla-productos:has(.producto-col-acciones) {
-  min-width: 740px;
+  min-width: 850px;
 }
 
-.producto-col-nombre { width: 31%; }
+.producto-col-nombre { width: 26%; }
 .producto-col-precio { width: 105px; }
 .producto-col-stock { width: 120px; }
 .producto-col-estado { width: 100px; }
-.producto-col-acciones { width: 112px; }
+.producto-col-acciones { width: 144px; }
 
 .tabla-productos th {
   background-color: #f8fafc;
   color: #475569;
   font-weight: 600;
-  padding: 12px 16px;
+  padding: 12px;
   border-bottom: 1px solid #e2e8f0;
 }
 
 .tabla-productos td {
-  padding: 14px 16px;
+  padding: 10px 12px;
   border-bottom: 1px solid #f1f5f9;
   color: #1e293b;
   overflow-wrap: anywhere;
@@ -130,3 +130,17 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+.producto-container > section { margin-top: 1.5rem; }
+.producto-tipo-header { margin-bottom: .65rem; }
+.producto-tipo-header h3 { margin: 0; overflow-wrap: anywhere; }
+.producto-container .catalog-actions button { display: inline-flex; align-items: center; gap: .5rem; }
+.producto-container table :is(th,td) { vertical-align: middle; }
+.producto-container :is(col:first-child, th:first-child) { width: 76px; }
+.producto-container .catalog-archived td { padding: 10px 12px; }
+.tipo-vacio { margin: 0; padding: .8rem 1rem; background: #f8fafc; border-radius: 8px; color: #526278; }
+.rib-order-list { margin: 0; padding: 0; list-style: none; }
+.rib-order-list li { display: grid; align-items: center; gap: .4rem; grid-template-columns: auto minmax(0,1fr) auto auto; padding: .45rem 0; border-bottom: 1px solid #e2e8f0; }
+.rib-order-list span { display: flex; align-items: center; gap: .25rem; color: #64748b; cursor: grab; font-variant-numeric: tabular-nums; }
+.rib-order-list button { background: #eff6ff; color: #2454ad; }
+.rib-order-list button:disabled { opacity: .4; }

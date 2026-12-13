@@ -22,3 +22,15 @@ Prefijo `/api`. El servidor espera JSON en operaciones con cuerpo y responde JSO
 Una venta acepta `referencia` UUID para reintentos y `items: [{id_producto,cantidad}]`. Un pedido usa `id_proveedor`, `fechaEntrega` ISO y `productos` con `id_insumo` o `id_producto`, `cantidad` y `costo`.
 
 `200` confirma consultas y cambios, `201` altas, `400` valores inválidos, `401` falta de sesión o credenciales inválidas, `403` permiso u origen, `404` recurso, `405` método, `409` conflicto, `413` tamaño, `415` tipo de contenido, `422` falta un dato de autorización y `429` límite de intentos. Los errores tienen forma `{"error":"mensaje"}`. Los `500` omiten detalles internos. Se conserva JSON en el cierre y las bajas para el cliente existente.
+
+## Fechas de baja
+
+Los listados administrativos de los seis catálogos incluyen `fecha_baja` en ISO 8601 o `null`. `DELETE` fecha la transición a inactivo y `PATCH { "activo": true }` limpia la fecha. La reactivación de productos exige una categoría y un tipo activos. El listado de catálogos conserva los permisos de consulta existentes.
+
+### Operaciones de catálogos y ventas
+
+- `PATCH /api/tipos` recibe `{"orden":[3,1,2]}` con todos los ID activos en su nueva posición.
+- `DELETE /api/tipos/:id` aplica la baja temporal. Con `{"definitiva":true}` exige que el tipo esté inactivo, carezca de dependencias y permita borrado.
+- `PUT /api/productos/:id` con solo `id_tipo` reasigna el producto.
+- `GET /api/ventas/:id` devuelve la venta, el empleado y sus partidas históricas. `PATCH /api/ventas/:id` con `{"estado":"Cancelada"}` conserva los importes y devuelve el stock gestionado una vez. `DELETE` devuelve 405.
+- `DELETE /api/insumos/:id` da de baja un artículo sin existencias y sin pedidos en tránsito. `PATCH` con `{"activo":true}` lo reactiva.

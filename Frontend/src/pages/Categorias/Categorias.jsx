@@ -1,3 +1,6 @@
+import { Tags } from 'lucide-react';
+import { Estado, Folio } from '../../components/Indicadores.jsx';
+import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import CatalogFilters from '../../components/CatalogFilters.jsx';
 import Inactivos from '../../components/Inactivos.jsx';
 import RestoreButton from '../../components/RestoreButton.jsx';
@@ -10,6 +13,7 @@ import FormularioCategoria from '../../formularios/FormularioCategoria.jsx'; // 
 import './Categorias.css'; // Importa los estilos CSS.
 
 function Categorias() {
+  const [confirmar, confirmacion] = useConfirmacion();
   const { rol } = useOutletContext();
   const admin = rol === "Administrador";
   const { rows: productos } = useRecords('productos');
@@ -35,7 +39,7 @@ function Categorias() {
     if (await change(categoriaEditando ? 'PUT' : 'POST', categoriaEditando?.id_categoria, data)) cerrarModal();
   };
   const handleEliminar = async id => {
-    if (window.confirm('¿Eliminar este registro?')) await change('DELETE', id);
+    if (await confirmar('¿Dar de baja este registro? Se conservará su historial.')) await change('DELETE', id);
   };
 
   const productsByCategory = new Map();
@@ -51,7 +55,7 @@ function Categorias() {
   const results = catalog.results;
 
   return (
-    <div className="categoria-container">
+    <div className="categoria-container rib-card admin-card">{confirmacion}
       {error && <p className="rib-error" role="alert">{error}</p>}
       {busy && <p role="status">Cargando…</p>}
       <div className="categoria-header catalog-header">
@@ -70,13 +74,13 @@ function Categorias() {
         {results.map((categoria) => ( // Recorre las categorías para mostrar sus tarjetas.
           <div key={categoria.id_categoria} className="categoria-card">
             <div className="categoria-card-content">
-              <span className="categoria-id">ID: #{categoria.id_categoria}</span>
-              <h3><button className="categoria-titulo" type="button" aria-expanded={selected === categoria.id_categoria}
+              <span className="categoria-id"><Folio id={categoria.id_categoria} /></span>
+              <h3><Tags size={18} aria-hidden="true" /> <button className="categoria-titulo" type="button" aria-expanded={selected === categoria.id_categoria}
                 onClick={() => setSelected(selected === categoria.id_categoria ? null : categoria.id_categoria)}>
                 {categoria.nombre}
               </button></h3>
-              {admin && <small>{categoria.activo ? 'Activa' : 'Inactiva'}</small>}
-              <p>{(productsByCategory.get(categoria.id_categoria)?.length ?? 0)} en el catálogo</p>
+              {admin && <Estado valor={categoria.activo ? 'Activo' : 'Inactivo'} />}
+              <p>{categoria.productos_asociados ?? 0} productos asociados</p>
               {selected === categoria.id_categoria && <ul>{(productsByCategory.get(selected) || []).map(p =>
                 <li key={p.id}>{p.nombre}{admin && !p.activo ? ' (Inactivo)' : ''}</li>)}</ul>}
               <p>{categoria.descripcion || 'Sin descripción'}</p> {/* Muestra la descripción o un texto alternativo. */}
@@ -92,7 +96,7 @@ function Categorias() {
               {admin && (categoria.activo ? <button
                 className="btn-accion btn-eliminar"
                 onClick={() => handleEliminar(categoria.id_categoria)} // Elimina la categoría seleccionada.
-                title="Eliminar"
+                title="Dar de baja"
               >
                 <Trash2 size={16} />
               </button> : <RestoreButton disabled={busy} onClick={() => change("PATCH", categoria.id_categoria, { activo: true })} />)}

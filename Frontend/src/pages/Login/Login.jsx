@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { api } from '../../api/client.js';
 import logo from '../../assets/logo/logo.jpeg';
@@ -9,8 +9,21 @@ export default function Login({ onLogin }) {
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState(() => new URLSearchParams(window.location.hash.slice(1)).has('recuperar') ? 'restablecer' : 'login');
-  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('recuperar'));
+  const [token, setToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('recuperar'));
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    function abrirEnlace() {
+      const codigo = new URLSearchParams(window.location.hash.slice(1)).get('recuperar');
+      setToken(codigo);
+      setStep(codigo === null ? 'login' : 'restablecer');
+      setVisible(false);
+      setNotice('');
+      setError('');
+    }
+    window.addEventListener('hashchange', abrirEnlace);
+    return () => window.removeEventListener('hashchange', abrirEnlace);
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -24,7 +37,7 @@ export default function Login({ onLogin }) {
         setStep('login');
       } else if (step === 'restablecer') {
         await api('restablecimiento', 'POST', { ...fields, token });
-        window.history.replaceState(null, '', window.location.pathname);
+        window.history.replaceState(window.history.state, '', window.location.pathname);
         setNotice('Contraseña actualizada. Inicia sesión.');
         setStep('login');
       } else {

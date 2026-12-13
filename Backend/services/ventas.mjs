@@ -59,7 +59,7 @@ export async function saleStatus(sale, estado) {
       }
     }
   }
-  const result = { ...sale, estado };
+  const result = { ...sale, estado, ...(estado === 'Cancelada' && { fecha_cancelacion: new Date() }) };
   await update('ventas', sale.id_venta, result);
   return result;
 }

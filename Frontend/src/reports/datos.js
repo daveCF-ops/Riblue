@@ -1,4 +1,4 @@
-﻿import { formatMoney } from '../utils/fields.js';
+import { formatMoney } from '../utils/fields.js';
 
 export const zona = 'America/Mexico_City';
 const formatoDia = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: zona });
@@ -8,13 +8,14 @@ export const fechaMexico = value => diaMexico(value) ? formatoFecha.format(new D
 const centavos = value => Math.round(Number(value ?? 0) * 100);
 export const operativa = row => Boolean(row.activo) && !['Cancelada', 'Cancelado'].includes(row.estado);
 const textoEstado = row => row.activo ? 'Activo' : 'Inactivo';
+const folio = id => '#' + String(id).padStart(3, '0');
 const columna = (titulo, value, numero = false) => ({
   titulo, get: typeof value === 'function' ? value : row => row[value], numero,
 });
 const dinero = key => row => formatMoney(row[key]);
 const comunes = {
-  ventas: [columna('Folio','id_venta'), columna('Fecha', row => fechaMexico(row.fecha)), columna('Cliente','cliente_nombre'), columna('Estado',row => row.activo ? row.estado : 'Inactiva · ' + row.estado), columna('Total MXN',dinero('total'),true)],
-  pedidos: [columna('Folio','id'), columna('Proveedor','proveedor'), columna('Entrega',row => fechaMexico(row.fechaEntrega)), columna('Estado',row => row.activo ? row.estado : 'Inactivo · ' + row.estado), columna('Costo MXN',dinero('costoTotal'),true)],
+  ventas: [columna('Folio', row => folio(row.id_venta)), columna('Fecha', row => fechaMexico(row.fecha)), columna('Cliente','cliente_nombre'), columna('Estado',row => row.activo ? row.estado : 'Inactiva · ' + row.estado), columna('Total MXN',dinero('total'),true)],
+  pedidos: [columna('Folio', row => folio(row.id)), columna('Proveedor','proveedor'), columna('Entrega',row => fechaMexico(row.fechaEntrega)), columna('Estado',row => row.activo ? row.estado : 'Inactivo · ' + row.estado), columna('Costo MXN',dinero('costoTotal'),true)],
   productos: [columna('Producto','nombre'), columna('Categoría','categoria'), columna('Existencias','stock',true), columna('Estado',textoEstado), columna('Precio MXN',dinero('precio'),true)],
   clientes: [columna('Nombre',row => [row.nombre,row.apellido].filter(Boolean).join(' ')), columna('Empresa','empresa'), columna('Estado',textoEstado)],
   proveedores: [columna('Empresa','empresa'), columna('Ciudad','ciudad'), columna('Estado',textoEstado)],
@@ -53,6 +54,7 @@ export function filtrar(tipo, rows, filtros) {
     }
     if (tipo === 'inventario') {
       return (!filtros.articulo || row.tipo === filtros.articulo) &&
+        (!filtros.clave || row.clave === filtros.clave) &&
         (!filtros.categoria || row.categoria === filtros.categoria) &&
         (!filtros.unidad || row.unidad === filtros.unidad) &&
         (!filtros.estado || (row.existencia <= 0 ? 'Sin existencias' : 'Con existencias') === filtros.estado);
@@ -100,6 +102,16 @@ function sumar(filas, clave, valor) {
   return [...grupos];
 }
 
+function categoriasVentas(items) {
+  const cadaCategoria = sumar(items,row => row.categoria || 'Sin categoría',row => centavos(row.subtotal))
+    .sort((a,b) => b[1] - a[1]);
+  if (cadaCategoria.length > 9) {
+    const restantes = cadaCategoria.splice(8);
+    cadaCategoria.push(['Otras categorías (' + restantes.length + ')', restantes.reduce((n,[,importe]) => n + importe,0)]);
+  }
+  return cadaCategoria.map(([nombre,importe]) => [nombre,importe / 100]);
+}
+
 function anterior(desde, hasta) {
   const inicio = Date.parse(desde + 'T00:00:00Z');
   const fin = Date.parse(hasta + 'T00:00:00Z');
@@ -120,7 +132,7 @@ export function series(tipo, filas, origen, filtros) {
     const resultados = [
       { titulo: 'Ingresos por ' + filtros.grupo, clase: 'line', datos: periodo, dinero: true },
       { titulo: 'Productos más vendidos', clase: 'horizontal', datos: sumar(items,row => row.nombre,row => Number(row.cantidad)).sort((a,b) => b[1] - a[1]).slice(0,10) },
-      { titulo: 'Ventas por categoría', clase: 'doughnut', dinero: true, datos: sumar(items,row => row.categoria || 'Sin categoría',row => centavos(row.subtotal)).map(([k,v]) => [k,v / 100]) },
+      { titulo: 'Ventas por categoría', clase: 'doughnut', dinero: true, datos: categoriasVentas(items) },
     ];
     const previo = anterior(filtros.desde,filtros.hasta);
     if (previo) {
@@ -145,7 +157,7 @@ export function prepararReporte(tipo, filas, detalle, filtros) {
   const columns = comunes[tipo];
   const campos = columns.map(({ titulo }) => titulo);
   const registros = filas.map(row => columns.map(({ get }) => String(get(row) ?? '—')));
-  const contexto = detalle?.id_venta ? ['Folio ' + detalle.id_venta, fechaMexico(detalle.fecha), detalle.cliente_nombre, detalle.estado, detalle.metodo_pago] :
+  const contexto = detalle?.id_venta ? ['Folio ' + folio(detalle.id_venta), fechaMexico(detalle.fecha), detalle.cliente_nombre, detalle.empleado, detalle.estado, detalle.metodo_pago] :
     detalle?.id ? ['Folio ' + detalle.id, detalle.proveedor, fechaMexico(detalle.fechaEntrega), detalle.estado] : [];
   const total = detalle?.total ?? detalle?.costoTotal ?? (fechaClave[tipo] ? totalOperativo(tipo, filas) : null);
   const etiquetaTotal = detalle ? 'Total histórico' : tipo === 'ventas' ? 'Ingresos' : 'Costo de pedidos vigentes';

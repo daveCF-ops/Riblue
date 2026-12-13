@@ -252,6 +252,30 @@
           }
         },
         {
+          "name": "Verificar baja fechada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clientes",
+            "description": "La baja conserva la fila y registra su fecha en UTC."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cliente inactivo con fecha\", function () {",
+                  "  const fila = pm.response.json().find(row => String(row.id_cliente) === String(pm.collectionVariables.get(\"clienteId\")));",
+                  "  pm.expect(fila.activo).to.eql(0);",
+                  "  pm.expect(Number.isFinite(Date.parse(fila.fecha_baja))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Restaurar",
           "request": {
             "method": "PATCH",
@@ -272,7 +296,22 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cliente reactivado sin fecha vigente\", function () {",
+                  "  const fila = pm.response.json();",
+                  "  pm.expect(fila.activo).to.eql(1);",
+                  "  pm.expect(fila.fecha_baja).to.equal(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -921,6 +960,42 @@
               }
             }
           }
+        },
+        {
+          "name": "Detalle y datos históricos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/ventas/{{ventaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrado de venta bloqueado",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/ventas/{{ventaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

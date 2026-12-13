@@ -113,12 +113,6 @@
 .btn-eliminar:hover {
   background-color: #fef2f2;
 }
-.modal-overlay.pedido-overlay {
-  align-items: flex-start;
-  overflow-y: auto;
-  padding: 20px;
-}
-
 .modal-content.pedido-modal {
   max-width: 760px;
   margin: auto;

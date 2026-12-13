@@ -1,3 +1,4 @@
+import Ventana, { Cerrar } from '../components/Ventana.jsx';
 import { formatPhone } from '../utils/fields.js';
 
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import '../pages/Categorias/Categorias.css';
 
 export default function FormularioProveedor({ error, busy, onClose, onSave, proveedorEditando }) {
 
+  const [aviso, setAviso] = useState('');
   const [formData, setFormData] = useState(() => ({
     empresa: proveedorEditando?.empresa ?? '', contacto: proveedorEditando?.contacto ?? '',
     telefono: proveedorEditando?.telefono ?? '', email: proveedorEditando?.email ?? '', ciudad: proveedorEditando?.ciudad ?? '',
@@ -20,26 +22,28 @@ export default function FormularioProveedor({ error, busy, onClose, onSave, prov
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.empresa) return alert('El nombre de la empresa es obligatorio');
+    if (!formData.empresa.trim()) return setAviso('El nombre de la empresa es obligatorio');
+    setAviso('');
     onSave(formData);
   };
 
   return (
 
-    <div className="modal-overlay" style={{ alignItems: 'flex-start', overflowY: 'auto', padding: '20px' }}>
-      <div className="modal-content" style={{ maxWidth: '550px', padding: '32px', margin: 'auto' }}>
+    <Ventana>
+      <div className="modal-content">
         
         {/* Título dinámico según si se está editando o registrando un proveedor. */}
-        <div className="modal-header" style={{ marginBottom: '24px' }}>
+        <div className="modal-header">
           <h3 style={{ margin: 0 }}>{proveedorEditando ? 'Editar Proveedor' : 'Registrar Proveedor'}</h3>
+          <Cerrar />
         </div>
         
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {error && <p className="rib-error" role="alert">{error}</p>}
+        <form onSubmit={handleSubmit} className="categoria-form">
+          {(aviso || error) && <p className="rib-error" role="alert">{aviso || error}</p>}
           {/* Datos principales del proveedor: empresa obligatoria y contacto. */}
           <div className="form-group">
             <label>Nombre de la empresa *</label>
-            <input name="empresa" value={formData.empresa} onChange={handleChange} required placeholder="Ej. Distribuidora La Europea" />
+            <input name="empresa" value={formData.empresa} onChange={handleChange} aria-required="true" placeholder="Ej. Distribuidora La Europea" />
           </div>
           
           <div className="form-group">
@@ -70,6 +74,6 @@ export default function FormularioProveedor({ error, busy, onClose, onSave, prov
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }

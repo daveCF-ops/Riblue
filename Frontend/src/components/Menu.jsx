@@ -1,3 +1,4 @@
+import { ChevronRight as RutaSeparador } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Package, Tags, Users, ShoppingCart, LogOut, LayoutGrid, Truck, Martini, PanelLeft, Contact, Warehouse, FileText } from 'lucide-react';
@@ -46,7 +47,14 @@ export default function Menu({ user, onLogout }) {
         <button className="rib-logout" onClick={logout}><LogOut size={18} /> Cerrar sesión</button>
       </header>
       {error && <p className="rib-error" role="alert">{error}</p>}
-      <div className="rib-content"><Outlet context={user} /></div>
+      <div className="rib-content">{!home && <nav className="rib-breadcrumb" aria-label="Ruta de navegación">
+        <Link to="/inicio">Inicio</Link><RutaSeparador size={15} aria-hidden="true" />
+        {["/empleados", "/seguridad", "/informes"].includes(pathname) && <>
+          <span>Administración</span><RutaSeparador size={15} aria-hidden="true" />
+        </>}
+        <span aria-current="page">{pages.find(([key]) => pathname === '/' + key)?.[1] ??
+          ({ '/seguridad': 'Seguridad', '/informes': 'Informes', '/empleados': 'Empleados' }[pathname] ?? 'Administración')}</span>
+      </nav>}<Outlet context={user} /></div>
     </main>
   </div>;
 }

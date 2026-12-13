@@ -1,12 +1,13 @@
+import Ventana from '../components/Ventana.jsx';
 import { X } from 'lucide-react';
 import '../pages/Clientes/Clientes.css';
 
 export default function AutorizarBaja({ title, busy, error, onClose, onApprove }) {
-  return <div className="modal-overlay">
-    <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="approval-title">
+  return <Ventana>
+    <div className="modal-content" aria-labelledby="approval-title">
       <div className="modal-header">
         <h3 id="approval-title">{title}</h3>
-        <button type="button" className="btn-cerrar" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
+        <button type="button" className="btn-cerrar" aria-label="Cerrar" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
       </div>
       <form className="cliente-form" onSubmit={event => {
         event.preventDefault();
@@ -32,5 +33,5 @@ export default function AutorizarBaja({ title, busy, error, onClose, onApprove }
         </div>
       </form>
     </div>
-  </div>;
+  </Ventana>;
 }

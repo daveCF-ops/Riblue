@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node --env-file=.env server.mjs",
     "db:setup": "node --env-file=.env database/preparar.mjs",
+    "db:demo": "node --env-file=.env database/demo.mjs",
     "db:audit": "node --env-file=.env database/auditar.mjs",
     "test": "node --env-file-if-exists=.env --test"
   },

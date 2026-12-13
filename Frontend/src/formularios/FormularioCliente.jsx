@@ -1,3 +1,4 @@
+import Ventana from '../components/Ventana.jsx';
 import { formatPhone } from '../utils/fields.js';
 
 import { useState } from 'react';
@@ -25,11 +26,11 @@ function FormularioCliente({ error, busy, onClose, onSave, clienteEditando }) {
   };
 
   return (
-    <div className="modal-overlay"> {/* Fondo que cubre la página detrás del modal. */}
+    <Ventana> {/* Fondo que cubre la página detrás del modal. */}
       <div className="modal-content"> {/* Contenedor principal del formulario. */}
         <div className="modal-header">
           <h3>{clienteEditando ? 'Editar Cliente' : 'Nuevo Cliente'}</h3> {/* Cambia el título según la acción. */}
-          <button className="btn-cerrar" onClick={onClose}> {/* Botón para cerrar el modal. */}
+          <button className="btn-cerrar" aria-label="Cerrar" onClick={onClose}> {/* Botón para cerrar el modal. */}
             <X size={20} /> {/* Muestra el icono de cerrar. */}
           </button>
         </div>
@@ -100,7 +101,7 @@ function FormularioCliente({ error, busy, onClose, onSave, clienteEditando }) {
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }
 

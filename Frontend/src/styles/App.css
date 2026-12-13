@@ -100,3 +100,34 @@ button, input, select { font: inherit; }
 .catalog-notice { color: #28634c; }
 .rib-native-dialog { border: 1px solid var(--rib-line); margin: auto; max-width: min(470px, calc(100vw - 32px)); }
 .rib-native-dialog::backdrop { background: #17173380; }
+
+.rib-card.admin-card { margin-inline: auto; width: 100%; max-width: 80rem; min-width: 0; background: white; }
+.rib-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin: 0 auto .85rem; max-width: 80rem; font-size: .875rem; }
+.rib-breadcrumb a, .rib-text-button { color: var(--rib-primary, #2454ad); }
+.rib-text-button { padding: 0; border: 0; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.rib-state { display: inline-flex; border-radius: 999px; padding: .2rem .65rem; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.rib-state.green { background: #e4f5eb; color: #176641; }
+.rib-state.amber { background: #fff1d6; color: #7e490a; }
+.rib-state.red { background: #fce4e4; color: #9a2424; }
+.rib-state.neutral { background: #edf0f5; color: #3b495e; }
+.rib-dialog { width: min(44rem, calc(100% - 2rem)); max-height: 90dvh; padding: 0; border: 1px solid #dce2ec; border-radius: 14px; color: #17243a; box-shadow: 0 20px 70px #19274138; }
+.rib-dialog::backdrop { background: #16243b77; }
+.rib-dialog-body { padding: 1.25rem; }
+.rib-dialog-actions { display: flex; justify-content: flex-end; gap: .7rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.rib-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .8rem; margin: 0 0 1.25rem; }
+.rib-detail dt { font-weight: 700; }
+.rib-detail dd { margin: .2rem 0 0; }
+
+.rib-state.blue { background: #e8efff; color: #23458a; }
+.rib-state.orange { background: #ffecd9; color: #943d0e; }
+.admin-card .categoria-card { background: white; border: 1px solid #dce2ec; border-radius: 14px; box-shadow: 0 3px 10px #1927410a; }
+.admin-card .categoria-card:hover { box-shadow: 0 5px 14px #19274116; }
+.rib-scroll td input[type=number] { max-width: 9rem; }
+
+.rib-product-art img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+
+.rib-card.admin-card { box-sizing: border-box; }
+.rib-content { min-width: 0; }
+.admin-card .tabla-container, .admin-card .cliente-tabla-wrapper,
+.admin-card .venta-tabla-wrapper, .admin-card .rib-scroll { max-width: 100%; overflow-x: auto; }
+.rib-clickable { cursor: pointer; }

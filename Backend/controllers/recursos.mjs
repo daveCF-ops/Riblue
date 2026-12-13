@@ -56,7 +56,7 @@ async function catalogData(mod, body, id) {
   return data;
 }
 
-const catalogosConBaja = new Set(['clientes', 'categorias', 'tipos', 'productos', 'proveedores']);
+const catalogosConBaja = new Set(['clientes', 'categorias', 'tipos', 'productos', 'proveedores', 'insumos']);
 
 const approvalAttempts = new Map();
 async function approveDeletion(user, body) {
@@ -88,6 +88,12 @@ async function approveDeletion(user, body) {
 async function resource(method, mod, id, body, user) {
   if (mod === 'elaboraciones' && method === 'POST' && !id) return registerProduction(body, user);
   if (!Object.hasOwn(campos, mod)) fail(404, 'Ruta no encontrada');
+  if (mod === 'ventas' && method === 'DELETE') fail(405, 'El historial de ventas se conserva. Usa Cancelar venta');
+  if (mod === 'ventas' && method === 'GET' && id) {
+    const venta = await find(mod, id);
+    if (!venta || (!venta.activo && user.rol !== 'Administrador')) fail(404, 'Venta no encontrada');
+    return venta;
+  }
   if (method === 'GET' && !id) {
     const rows = await list(mod);
     if (user.rol === 'Administrador') return rows;
@@ -97,13 +103,12 @@ async function resource(method, mod, id, body, user) {
   if (user.rol !== 'Administrador') {
     const canCreate = method === 'POST' && !id && ['clientes', 'ventas'].includes(mod);
     const canDeliver = method === 'PATCH' && id && mod === 'ventas' && body.estado === 'Entregada';
-    const approval = id && ((method === 'DELETE' && ['clientes', 'ventas'].includes(mod))
+    const approval = id && ((method === 'DELETE' && mod === 'clientes')
       || (method === 'PATCH' && mod === 'ventas' && body.estado === 'Cancelada'));
     if (approval) await approveDeletion(user, body);
     else if (!canCreate && !canDeliver) fail(403, 'Tu cuenta no tiene permiso para esta acción');
   }
-  if (mod === 'insumos') {
-    if (method !== 'POST' || id) fail(405, 'Método no permitido');
+  if (mod === 'insumos' && method === 'POST' && !id) {
     const nombre = name(body.nombre, 'nombre', true);
     const unidad = str(body.unidad, 'unidad', true);
     if (nombre.length > 191 || unidad.length > 50) fail(400, 'Revisa el nombre y la unidad del insumo');
@@ -115,6 +120,14 @@ async function resource(method, mod, id, body, user) {
       : await insert(mod, await catalogData(mod, body));
     return find(mod, newId);
   }
+  if (mod === 'tipos' && method === 'PATCH' && !id) {
+    const activos = (await list(mod)).filter(row => row.activo);
+    const ids = new Set(activos.map(row => row.id));
+    if (!Array.isArray(body.orden) || body.orden.length !== ids.size ||
+        body.orden.some(tipo => !ids.delete(tipo))) fail(409, 'La lista de tipos cambió. Vuelve a abrir el organizador');
+    for (const [orden,tipo] of body.orden.entries()) await update(mod, tipo, { orden });
+    return list(mod);
+  }
   if (!id) fail(405, 'Método no permitido');
   const previous = await find(mod, id);
   if (!previous) fail(404, 'Registro no encontrado');
@@ -125,7 +138,21 @@ async function resource(method, mod, id, body, user) {
     await update(mod, id, { activo: 1, ...(catalogosConBaja.has(mod) && { fecha_baja: null }) });
     return find(mod, id);
   }
-  if (mod === 'tipos' && !previous.activo) fail(404, 'Registro no encontrado');
+  if (mod === 'tipos' && method === 'DELETE') {
+    const definitiva = body.definitiva === true;
+    if (definitiva && previous.activo) fail(409, 'Da de baja el tipo antes de eliminarlo definitivamente');
+    if (['fisico','servicio','kit'].includes(previous.codigo)) fail(409, 'Este tipo está reservado para el funcionamiento del catálogo');
+    const dependencias = await execute('SELECT id_producto id,nombre,activo FROM productos WHERE id_tipo=? AND (? OR activo=1) ORDER BY id_producto', id, definitiva);
+    if (dependencias.length) {
+      const nombres = dependencias.map(row => '#' + row.id + ' ' + row.nombre + ' (' + (row.activo ? 'activo' : 'inactivo') + ')');
+      fail(409, 'Reasigna estos productos: ' + nombres.join(', '));
+    }
+    if (definitiva) {
+      await execute('DELETE FROM tipo_producto WHERE id_Tipo=?', id);
+      return { eliminado: true };
+    }
+  }
+  if (mod === 'tipos' && !previous.activo && method !== 'DELETE') fail(404, 'Registro no encontrado');
   if (mod === 'tipos' && method === 'PATCH') {
     if (!['arriba', 'abajo'].includes(body.direccion)) fail(400, 'Selecciona una dirección válida');
     const types = (await list('tipos')).filter(row => row.activo);
@@ -138,11 +165,13 @@ async function resource(method, mod, id, body, user) {
     }
     return find(mod, id);
   }
+  if (mod === 'insumos' && method === 'DELETE' && previous.activo) {
+    if (Number(previous.existencia) > 0) fail(409, 'El insumo aún tiene existencias');
+    if (await one(`SELECT p.id_pedido FROM detalle_pedido d JOIN pedidos p USING (id_pedido)
+      WHERE d.id_insumo=? AND p.activo=1 AND p.estado='En tránsito' LIMIT 1`, id))
+      fail(409, 'El insumo está vinculado a un pedido en tránsito');
+  }
   if (method === 'DELETE') {
-    if (mod === 'tipos' && await one('SELECT 1 FROM productos WHERE id_tipo = ? LIMIT 1', id)) {
-      fail(409, 'Reasigna los productos asociados antes de eliminar este tipo');
-    }
-    if (mod === 'ventas' && previous.activo) await saleStatus(previous, 'Cancelada');
     await update(mod, id, { activo: 0, ...(catalogosConBaja.has(mod) && { fecha_baja: fechaBaja(previous, false) }) });
     return { eliminado: true };
   }
@@ -169,7 +198,16 @@ async function resource(method, mod, id, body, user) {
     await update(mod, id, await orderData(body));
     return find(mod, id);
   }
-  if (method === 'PUT' && !['ventas', 'pedidos'].includes(mod)) {
+  if (method === 'PUT' && !['ventas', 'pedidos', 'insumos'].includes(mod)) {
+    if (mod === 'productos' && Object.keys(body).length === 1 && Object.hasOwn(body,'id_tipo')) {
+      const tipo = await find('tipos', number(body.id_tipo, 'tipo', true));
+      const anterior = await find('tipos', previous.id_tipo);
+      if (!tipo?.activo) fail(400, 'Selecciona un tipo activo');
+      if ((tipo.codigo === 'servicio') !== (anterior?.codigo === 'servicio'))
+        fail(409, 'Usa la edición de producto para cambiar el control de existencias');
+      await update(mod, id, { id_tipo: tipo.id });
+      return find(mod, id);
+    }
     const data = await catalogData(mod, body, id);
     await update(mod, id, data);
     return find(mod, id);

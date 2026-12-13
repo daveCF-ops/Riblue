@@ -1,4 +1,6 @@
 ﻿.reportes { display: grid; gap: 16px; max-width: 1200px; margin-inline: auto; min-width: 0; }
+.reportes { grid-template-columns: minmax(0,1fr); }
+.reportes > * { min-width: 0; }
 .report-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .report-heading h2, .report-heading h3, .report-chart h3 { margin: 0; }
 .report-action { display: inline-flex; gap: 8px; align-items: center; width: auto; background: var(--rib-ink); }

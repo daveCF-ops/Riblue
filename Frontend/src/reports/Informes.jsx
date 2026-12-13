@@ -1,8 +1,11 @@
-﻿import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { general, opcionesGeneral } from './general.js';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { api } from '../api/client.js';
 import { diaMexico, filtrar, indicadores, inventario, opcionesEstado, prepararReporte, reportes, series } from './datos.js';
 import './Informes.css';
+import { formatMoney } from '../utils/fields.js';
 
 const Grafica = lazy(() => import('./Grafica.jsx'));
 const tabs = [['ventas','Ventas'],['pedidos','Pedidos'],['inventario','Inventario'],['catalogos','Catálogos']];
@@ -11,7 +14,7 @@ const fuentes = {
   productos: ['productos'], clientes: ['clientes'], proveedores: ['proveedores'],
 };
 const sinFilas = [];
-const inicial = { desde: '', hasta: '', estado: '', grupo: 'mes', articulo: '', categoria: '', unidad: '' };
+const inicial = { desde: '', hasta: '', estado: '', grupo: 'mes', articulo: '', categoria: '', unidad: '', clave: '' };
 
 function useDatos(tipo) {
   const cache = useRef(new Map());
@@ -71,18 +74,31 @@ export default function Informes() {
     filtros.desde && 'Desde ' + filtros.desde, filtros.hasta && 'Hasta ' + filtros.hasta,
     filtros.estado && 'Estado: ' + filtros.estado,
     filtros.articulo && 'Artículo: ' + filtros.articulo,
+    filtros.clave && origen.find(row => row.clave === filtros.clave)?.nombre,
     filtros.categoria && 'Categoría: ' + filtros.categoria,
     filtros.unidad && 'Unidad: ' + filtros.unidad,
   ].filter(Boolean).join(' · ');
 
   async function exportar(opciones) {
+    if (opciones.salida === 'general') {
+      const { descargarPDF } = await import('./pdf.js');
+      await descargarPDF(await general(opciones, filtros));
+      setModal(false);
+      return;
+    }
     const detalle = opciones.folio && filtrados.find(row => String(row.id_venta ?? row.id) === opciones.folio);
     const rows = detalle ? detalle.items ?? detalle.productos : filtrados;
     const datos = prepararReporte(opciones.salida,rows,detalle,filtroTexto);
     datos.indicadores = opciones.indicadores ? resumen : [];
     datos.incluirTabla = opciones.tabla;
     datos.graficas = opciones.graficas ? Array.from(zonaGraficas.current.querySelectorAll('canvas[data-report-chart]'),
-      canvas => ({ titulo: canvas.dataset.reportChart, imagen: canvas.toDataURL('image/png'), proporcion: canvas.width / canvas.height })) : [];
+      canvas => {
+        const titulo = canvas.dataset.reportChart;
+        const serie = graficas.find(row => row.titulo === titulo);
+        const numero = new Intl.NumberFormat('es-MX', { maximumFractionDigits: serie.decimales ? 3 : 0 });
+        return { titulo, imagen: canvas.toDataURL('image/png'), proporcion: canvas.width / canvas.height,
+          valores: serie.datos.map(([nombre, valor]) => [nombre, serie.dinero ? formatMoney(valor) : numero.format(valor)]) };
+      }) : [];
     const { descargarPDF } = await import('./pdf.js');
     await descargarPDF(datos);
     setModal(false);
@@ -130,16 +146,24 @@ export default function Informes() {
       </>}
       {tipo === 'inventario' && <>
         <label className="form-group">Tipo de artículo
-          <select value={filtros.articulo} onChange={e => filtro('articulo',e.target.value)}>
+          <select value={filtros.articulo} onChange={e => setFiltros(actual => ({
+            ...actual, articulo: e.target.value, clave: '', categoria: '', unidad: '',
+          }))}>
             <option value="">Todos</option><option>Producto</option><option>Insumo</option>
           </select>
         </label>
-        <label className="form-group">Categoría
+        {filtros.articulo && <label className="form-group">Artículo específico
+          <select value={filtros.clave} onChange={e => filtro('clave',e.target.value)}>
+            <option value="">Todos</option>
+            {origen.filter(row => row.tipo === filtros.articulo).map(row => <option key={row.clave} value={row.clave}>{row.nombre}</option>)}
+          </select>
+        </label>}
+        {filtros.articulo !== 'Insumo' && <label className="form-group">Categoría
           <select value={filtros.categoria} onChange={e => filtro('categoria',e.target.value)}>
             <option value="">Todas</option>
             {[...new Set(origen.map(row => row.categoria).filter(Boolean))].sort().map(x => <option key={x}>{x}</option>)}
           </select>
-        </label>
+        </label>}
         <label className="form-group">Unidad
           <select value={filtros.unidad} onChange={e => filtro('unidad',e.target.value)}>
             <option value="">Todas</option>
@@ -186,32 +210,38 @@ function Configurar({ tipo, filas, puedeGraficar, puedeIndicadores, filtros, clo
   const [salida, setSalida] = useState(tipo);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { dialog.current.showModal(); }, []);
+  useEffect(() => { const element = dialog.current; element.showModal(); return () => element.close(); }, []);
   const tipoDetalle = { ventas: 'venta', pedidos: 'pedido' }[tipo];
   const detalle = salida === tipoDetalle;
   async function guardar(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    if (!data.has('tabla') && !data.has('indicadores') && !data.has('graficas')) {
+    const secciones = data.getAll('secciones');
+    if (salida === 'general' && !secciones.length) {
+      setError('Selecciona al menos una sección del informe.');
+      return;
+    }
+    if (salida !== 'general' && !data.has('tabla') && !data.has('indicadores') && !data.has('graficas')) {
       setError('Selecciona al menos una sección del PDF.');
       return;
     }
     setError('');
     setBusy(true);
     try {
-      await onSave({ salida, folio: data.get('folio'), tabla: data.has('tabla'),
+      await onSave({ salida, secciones, folio: data.get('folio'), tabla: data.has('tabla'),
         indicadores: data.has('indicadores'), graficas: data.has('graficas') });
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
   return <dialog ref={dialog} className="modal-content rib-native-dialog" aria-labelledby="config-reporte"
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
-    <header className="modal-header"><h3 id="config-reporte">Configurar PDF</h3></header>
+    <header className="modal-header"><h3 id="config-reporte">Configurar PDF</h3><button className="btn-cerrar" type="button" aria-label="Cerrar" disabled={busy} onClick={close}><X size={20} /></button></header>
     <form className="categoria-form" onSubmit={guardar}>
       {error && <p className="rib-error" role="alert">{error}</p>}
       <label className="form-group">Tipo de reporte
         <select aria-label="Tipo de reporte" value={salida} onChange={e => setSalida(e.target.value)}>
           <option value={tipo}>{reportes[tipo]}</option>
+          <option value="general">Informe general completo</option>
           {tipoDetalle && <option value={tipoDetalle}>{reportes[tipoDetalle]}</option>}
         </select>
       </label>
@@ -224,11 +254,18 @@ function Configurar({ tipo, filas, puedeGraficar, puedeIndicadores, filtros, clo
           </option>)}
         </select>
       </label>}
-      <fieldset className="report-checks"><legend>Contenido</legend>
+      {salida === 'general' ? <fieldset className="report-checks"><legend>Secciones</legend>
+        <button type="button" className="rib-outline" onClick={event => {
+          const checks = [...event.currentTarget.form.querySelectorAll('input[name=secciones]')];
+          const marcar = checks.some(input => !input.checked);
+          checks.forEach(input => { input.checked = marcar; });
+        }}>Marcar o desmarcar todas</button>
+        {opcionesGeneral.map(([id, label]) => <label key={id}><input type="checkbox" name="secciones" value={id} defaultChecked /> {label}</label>)}
+      </fieldset> : <fieldset className="report-checks"><legend>Contenido</legend>
         <label><input type="checkbox" name="tabla" defaultChecked /> Tabla</label>
         {!detalle && puedeIndicadores && <label><input type="checkbox" name="indicadores" defaultChecked /> Indicadores</label>}
         {!detalle && puedeGraficar && <label><input type="checkbox" name="graficas" /> Gráficas</label>}
-      </fieldset>
+      </fieldset>}
       <div className="modal-footer"><button type="button" className="btn-cancelar" onClick={close} disabled={busy}>Cancelar</button>
         <button className="btn-guardar" disabled={busy}>{busy ? 'Generando…' : 'Generar PDF'}</button></div>
     </form>

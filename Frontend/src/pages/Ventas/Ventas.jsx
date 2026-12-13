@@ -1,3 +1,6 @@
+import DetalleVenta from '../../components/DetalleVenta.jsx';
+import { Estado, Folio } from '../../components/Indicadores.jsx';
+import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import CatalogFilters from '../../components/CatalogFilters.jsx';
 import CatalogSections from '../../components/CatalogSections.jsx';
 import useCatalog from '../../hooks/useCatalog.js';
@@ -5,12 +8,13 @@ import AutorizarBaja from '../../formularios/AutorizarBaja.jsx';
 import { useRecords } from '../../hooks/useRecords.js';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
-import { PackageCheck, Plus, Trash2 } from 'lucide-react'; // Importa los iconos de agregar y eliminar.
+import { PackageCheck, Plus, CircleX } from 'lucide-react'; // Importa los iconos de agregar y eliminar.
 import { formatMoney } from '../../utils/fields.js';
 import FormularioVenta from '../../formularios/FormularioVenta.jsx'; // Importa el formulario para registrar ventas.
 import './Ventas.css'; // Importa los estilos CSS.
 
 function Ventas() {
+  const [confirmar, confirmacion] = useConfirmacion();
   const { rol } = useOutletContext();
   const admin = rol === "Administrador";
   const { rows: ventas, error, busy, change } = useRecords('ventas');
@@ -27,11 +31,12 @@ function Ventas() {
   const handleGuardarVenta = async data => {
     if (await change('POST', null, data)) cerrar();
   };
+  const [detalle, setDetalle] = useState(null);
   const [approvalId, setApprovalId] = useState(null);
-  const handleEliminarVenta = async id => {
+  const cancelarVenta = async id => {
     if (!admin) return setApprovalId(id);
-    if (window.confirm('¿Eliminar esta venta? Si sigue activa, se devolverán las unidades al inventario.')) {
-      await change('DELETE', id);
+    if (await confirmar('¿Cancelar esta venta y devolver las existencias correspondientes?')) {
+      await change('PATCH', id, { estado: 'Cancelada' });
     }
   };
 
@@ -47,10 +52,10 @@ function Ventas() {
     !paymentFilter || venta.metodo_pago === paymentFilter);
 
   return (
-    <div className="venta-container"> {/* Contenedor principal de la sección de ventas. */}
-      {approvalId !== null && <AutorizarBaja title="Eliminar venta" busy={busy} error={error}
+    <div className="venta-container rib-card admin-card">{confirmacion} {/* Contenedor principal de la sección de ventas. */}
+      {approvalId !== null && <AutorizarBaja title="Cancelar venta" busy={busy} error={error}
         onClose={() => setApprovalId(null)} onApprove={async credentials => {
-          if (await change('DELETE', approvalId, credentials)) setApprovalId(null);
+          if (await change('PATCH', approvalId, { ...credentials, estado: 'Cancelada' })) setApprovalId(null);
         }} />}
       {error && <p className="rib-error" role="alert">{error}</p>}
       <div className="venta-header catalog-header">
@@ -86,8 +91,10 @@ function Ventas() {
           </thead>
           <tbody> {/* Contenido de la tabla. */}
             {results.map((venta) => ( // Recorre el historial para mostrar cada venta.
-              <tr key={venta.id_venta}> {/* Crea una fila identificada por el ID de la venta. */}
-                <td>#{venta.id_venta}</td> {/* Muestra el folio de la venta. */}
+              <tr key={venta.id_venta} className="rib-clickable" onClick={event => {
+                if (!event.target.closest('button, a, input')) setDetalle(venta);
+              }}> {/* Crea una fila identificada por el ID de la venta. */}
+                <td><button className="rib-text-button" onClick={() => setDetalle(venta)} aria-label={"Ver detalle de venta " + venta.id_venta}><Folio id={venta.id_venta} /></button></td> {/* Muestra el folio de la venta. */}
                 <td>{new Date(venta.fecha).toLocaleString("es-MX")}</td> {/* Muestra la fecha de la venta. */}
                 <td>{venta.cliente_nombre}</td> {/* Muestra el nombre del cliente. */}
                 <td>
@@ -96,7 +103,7 @@ function Ventas() {
                   </span>
                 </td>
                 <td><strong>{formatMoney(venta.total)}</strong></td> {/* Muestra el total de la venta con dos decimales. */}
-                <td>{venta.activo ? venta.estado : 'Inactiva'}</td>
+                <td><Estado valor={venta.estado === 'Cancelada' ? venta.estado : venta.activo ? venta.estado : 'Inactiva'} /></td>
                 <td>
                   <div className="tabla-acciones">
                     {venta.activo === 1 && venta.estado === "Registrada" && <button className="btn-accion catalog-positive-action" title="Entregar" aria-label="Entregar"
@@ -105,10 +112,10 @@ function Ventas() {
                     </button>} {/* Contenedor del botón de acciones. */}
                     <button
                       className="btn-accion btn-eliminar"
-                      onClick={() => handleEliminarVenta(venta.id_venta)} // Elimina la venta seleccionada.
-                      title="Eliminar venta" aria-label="Eliminar venta" disabled={busy || !venta.activo}
+                      onClick={() => cancelarVenta(venta.id_venta)} // Elimina la venta seleccionada.
+                      title="Cancelar venta" aria-label="Cancelar venta" disabled={busy || !venta.activo || venta.estado === 'Cancelada'}
                     >
-                      <Trash2 size={16} /> {/* Muestra el icono de eliminar. */}
+                      <CircleX size={16} /> {/* Muestra el icono de eliminar. */}
                     </button>
                   </div>
                 </td>
@@ -118,6 +125,7 @@ function Ventas() {
         </table>
       </div>
 
+      {detalle && <DetalleVenta venta={detalle} onClose={() => setDetalle(null)} />}
       {mostrarModal && <FormularioVenta error={error} busy={busy}
         // Indica si el formulario está visible.
         onClose={cerrar} // Cierra el formulario.

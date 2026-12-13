@@ -1,3 +1,6 @@
+import { imagenProducto } from '../../assets/productos/imagen.js';
+import DetalleVenta from '../../components/DetalleVenta.jsx';
+import { Estado, Folio } from '../../components/Indicadores.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Martini, Package, Users, ShoppingCart, CircleDollarSign, TriangleAlert, CirclePlus, ChevronRight, Sparkles } from 'lucide-react';
@@ -12,6 +15,7 @@ const shortcuts = [
 ];
 
 export default function Inicio({ user }) {
+  const [detalle, setDetalle] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -22,6 +26,7 @@ export default function Inicio({ user }) {
     return () => { active = false; };
   }, [attempt]);
   return <div className="rib-dashboard">
+    {detalle && <DetalleVenta venta={detalle} onClose={() => setDetalle(null)} />}
     <section className="rib-hero">
       <div>
         <p className="rib-date">{date.format(new Date())}</p>
@@ -55,7 +60,7 @@ export default function Inicio({ user }) {
       <section className="rib-card">
         <div className="rib-card-heading"><h3>Tu catálogo</h3><Link to="/productos">Ver todos <ChevronRight size={16} /></Link></div>
         {data.catalogo.length ? <div className="rib-catalog">{data.catalogo.map(p => <Link to="/productos" key={p.id}>
-          <div className="rib-product-art"><Package size={72} strokeWidth={1.3} /></div>
+          <div className="rib-product-art"><img src={imagenProducto(p)} alt="" loading="lazy" /></div>
           <strong>{p.nombre}</strong><small>{currency.format(p.precio)}</small>
         </Link>)}</div> : <p className="rib-empty">Aún no hay productos en el catálogo.</p>}
       </section>
@@ -63,8 +68,8 @@ export default function Inicio({ user }) {
         <section className="rib-card">
           <div className="rib-card-heading"><h3>Ventas recientes</h3><Link to="/ventas">Ver todas <ChevronRight size={16} /></Link></div>
           {data.ventasRecientes.length ? <ul className="rib-sales">{data.ventasRecientes.map(sale => <li key={sale.id_venta}>
-            <div><strong>Venta #{String(sale.id_venta).padStart(3, '0')}</strong><small>{sale.cliente_nombre}</small></div>
-            <span className="rib-pill">{sale.estado}</span><strong>{currency.format(sale.total)}</strong>
+            <div><button className="rib-text-button" onClick={() => setDetalle(sale)}>Venta <Folio id={sale.id_venta} /></button><small>{sale.cliente_nombre}</small></div>
+            <Estado valor={sale.estado} /><strong>{currency.format(sale.total)}</strong>
           </li>)}</ul> : <p className="rib-empty">Aún no se han registrado ventas.</p>}
         </section>
         <div className="rib-side-cards">
@@ -73,7 +78,7 @@ export default function Inicio({ user }) {
           </section>
           <section className="rib-card"><h3>Por agotarse</h3>
             {data.stockBajo.length ? <ul className="rib-stock">{data.stockBajo.map(p => <li key={p.id}>
-              <span className="rib-icon sand"><Package size={18} /></span><strong>{p.nombre}</strong><span className="rib-pill amber">{p.stock} en stock</span>
+              <span className="rib-icon sand"><Package size={18} /></span><strong>{p.nombre}</strong><span>{p.stock} en stock <Estado valor={p.stock ? "Stock bajo" : "Agotado"} /></span>
             </li>)}</ul> : <p className="rib-empty">No hay productos con stock bajo.</p>}
           </section>
         </div>

@@ -1,5 +1,9 @@
 # Riblue
 
+**[Instalación rápida y demostración](docs/14-INSTALACION-COMPANEROS.md)** · [Pruebas finales](docs/08-PRUEBAS.md) · [Guía de estudio](docs/11-GUIA-DE-ESTUDIO.md)
+
+La demo es opcional y requiere una base nueva llamada `riblue_demo`. El cargador crea datos ficticios y genera el hash del empleado a partir de una clave local. El administrador se crea en la preparación inicial.
+
 Sistema de gestión para una coctelería. Administra clientes, productos, proveedores, pedidos, ventas y almacén. Registrar un pedido planifica la compra. Recibirlo suma las cantidades recibidas y registrar la elaboración descuenta los insumos utilizados.
 
 ## Requisitos
@@ -43,3 +47,13 @@ Copia `compose.env.example` a `.env` en la raíz y define contraseñas locales. 
 - Pedido histórico sin existencias: edítalo y vincula sus partidas con cantidades reales antes de recibirlo.
 
 Empieza con la [guía de instalación](docs/14-INSTALACION-COMPANEROS.md), la [arquitectura](docs/01-ARQUITECTURA.md), la [guía de estudio](docs/11-GUIA-DE-ESTUDIO.md) o la [matriz académica](docs/10-CUMPLIMIENTO-UNIDAD-5.md). La [colección Postman](postman/Riblue.postman_collection.json) usa datos ficticios.
+
+## Segunda etapa
+
+Ejecuta `npm.cmd run db:setup` antes de arrancar el backend actualizado. Se agregan las fechas de baja de forma idempotente. Los registros antiguos sin fecha siguen mostrando **Sin registro**.
+
+**Informes** separa ventas, pedidos, inventario y catálogos. Selecciona los filtros de la sección y abre **Generar PDF** para elegir tabla, indicadores, gráfica o folio según el informe. Las fechas se interpretan en Ciudad de México. Para comprobar la lógica de los informes, ejecuta `node --test Frontend/tests/informes.test.mjs` desde la raíz.
+
+### Operación de catálogos y ventas
+
+En Productos, **Organizar tipos** guarda el orden del catálogo. Los tipos inactivos pueden reactivarse y un administrador puede eliminar definitivamente un tipo sin dependencias. En Ventas y en Inicio, selecciona el folio para consultar el detalle o descargar el PDF. Al recibir un pedido, registra las cantidades que llegaron. Informes permite reunir varias secciones en **Informe general completo**.

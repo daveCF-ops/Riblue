@@ -1,3 +1,4 @@
+import Ventana, { Cerrar } from '../components/Ventana.jsx';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -36,9 +37,9 @@ export default function FormularioPedido({ error, busy, onClose, onSave, proveed
   }
 
   return (
-    <div className="modal-overlay pedido-overlay">
-      <div className="modal-content pedido-modal" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo">
-        <div className="modal-header"><h3 id="pedido-titulo">{pedido.id ? 'Editar pedido a proveedor' : 'Agendar pedido a proveedor'}</h3></div>
+    <Ventana>
+      <div className="modal-content pedido-modal" aria-labelledby="pedido-titulo">
+        <div className="modal-header"><h3 id="pedido-titulo">{pedido.id ? 'Editar pedido a proveedor' : 'Agendar pedido a proveedor'}</h3><Cerrar /></div>
         <form className="categoria-form" onSubmit={guardar}>
           {error && <p className="rib-error" role="alert">{error}</p>}
           <div className="pedido-campos">
@@ -89,6 +90,6 @@ export default function FormularioPedido({ error, busy, onClose, onSave, proveed
           </div>
         </form>
       </div>
-    </div>
+    </Ventana>
   );
 }

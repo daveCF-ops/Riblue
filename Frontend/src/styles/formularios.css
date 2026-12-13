@@ -1,0 +1,67 @@
+html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; }
+dialog[open] {
+  margin: auto;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #17243a;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+dialog::backdrop { background: #16243b77; }
+dialog.rib-window { border: 0; padding: 0; border-radius: 10px; width: fit-content; }
+.rib-window > .modal-content {
+  width: min(480px, calc(100vw - 1.5rem));
+  max-width: 100%;
+  overflow: visible;
+  box-sizing: border-box;
+}
+.rib-window > :is(.pedido-modal,.employee-modal) { width: min(760px, calc(100vw - 1.5rem)); }
+.rib-window > .modal-venta-content { width: min(580px, calc(100vw - 1.5rem)); }
+dialog.rib-dialog:not(:has(.rib-detail)) { width: min(29rem, calc(100% - 1.5rem)); }
+dialog.rib-native-dialog { padding: 0; }
+dialog .modal-header { position: sticky; top: 0; z-index: 3; gap: .5rem; }
+dialog :is(.modal-footer,.rib-dialog-actions) {
+  position: sticky; bottom: 0; z-index: 2; background: white; flex-wrap: wrap;
+  gap: .6rem; padding-block: .75rem; border-top: 1px solid #e2e8f0;
+}
+dialog :is(form,.form-group,.pedido-partidas,.pedido-linea,.form-row,.form-row-items-v2) > * { min-width: 0; }
+dialog :is(input,select,textarea,button), .security-form input { max-width: 100%; box-sizing: border-box; }
+dialog :is(input,select,textarea) { scroll-margin-block: 5rem 7rem; }
+dialog .rib-dialog-body select, dialog .rib-scroll input {
+  display: block; width: 100%; border: 1px solid #cbd5e1; padding: .65rem;
+  border-radius: 6px; background: white; color: inherit; margin-top: .4rem;
+}
+dialog :is(.rib-scroll,.items-tabla-wrapper) { overflow: auto; max-width: 100%; max-height: none; }
+dialog .tabla-items { min-width: 30rem; }
+dialog :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.admin-card .acciones { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+.admin-card .acciones > button, .admin-card td > button { flex: none; white-space: nowrap; overflow-wrap: normal; }
+@media (max-width: 600px) {
+  dialog :is(.form-row,.form-row-items-v2,.pedido-campos,.pedido-linea) { display: grid; grid-template-columns: minmax(0,1fr); }
+  dialog :is(form,.rib-dialog-body,.pedido-partidas) { padding: 12px; }
+  dialog :is(input,select,textarea):not([type=checkbox]) { font-size: 1rem; min-width: 0; }
+  .catalog-actions { flex-wrap: wrap; }
+}
+@media (max-height: 420px) {
+  dialog :is(.modal-footer,.rib-dialog-actions) { position: static; }
+}
+
+dialog .rib-table { min-width: 29rem; overflow-wrap: break-word; }
+dialog .rib-table:has(th:nth-child(6)) { min-width: 40rem; }
+dialog .rib-table th { white-space: nowrap; }
+dialog .rib-table td { max-width: 18rem; }
+dialog .rib-table td input[type=number] { min-width: 6rem; }
+dialog .modal-header h3 { max-height: 22dvh; overflow: auto; }
+dialog .modal-header button { flex: none; }
+dialog .form-row > .form-group { min-width: 0; }
+.admin-card .catalog-archived .btn-accion { padding: 6px; border: none; background: transparent; }
+.admin-card .catalog-archived td:last-child { white-space: nowrap; }
+.admin-card .catalog-archived td:not(:last-child) { overflow-wrap: anywhere; }
+.admin-card .catalog-archived table { min-width: 44rem; }
+.producto-container .catalog-archived table { min-width: 52rem; }
+.producto-container .catalog-archived th:last-child { width: 9rem; }
+.producto-container .catalog-archived th:nth-last-child(2) { width: 6.25rem; }
+.security-card, .security-form { min-width: 0; overflow-wrap: anywhere; }

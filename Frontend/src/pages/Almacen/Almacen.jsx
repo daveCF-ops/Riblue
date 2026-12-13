@@ -1,3 +1,7 @@
+import Ventana, { Cerrar } from '../../components/Ventana.jsx';
+import { Estado, Folio } from '../../components/Indicadores.jsx';
+import Inactivos from '../../components/Inactivos.jsx';
+import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import { useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { FlaskConical, Plus, Trash2 } from 'lucide-react';
@@ -14,6 +18,7 @@ export default function Almacen() {
 function Inventario({ onElaborado }) {
   const { rol } = useOutletContext();
   const admin = rol === 'Administrador';
+  const [confirmar, confirmacion] = useConfirmacion();
   const { ingredients, insumos, venta, articulos, busy, error } = useInventory();
   const [modal, setModal] = useState('');
   const [saving, setSaving] = useState(false);
@@ -55,7 +60,7 @@ function Inventario({ onElaborado }) {
     }
   }
 
-  return <div className="proveedor-container">
+  return <div className="proveedor-container rib-card admin-card">{confirmacion}
     <div className="proveedor-header catalog-header">
       <h2>Inventario de almacén</h2>
       {admin && <div className="catalog-actions">
@@ -67,16 +72,21 @@ function Inventario({ onElaborado }) {
     {busy && <p role="status">Cargando existencias…</p>}
     <section>
       <h3>Insumos y preparaciones</h3>
-      <Existencias items={insumos} vacio="Aún no hay insumos registrados." />
+      <Existencias items={insumos} vacio="Aún no hay insumos registrados." accion={admin ? item =>
+        <button className="btn-accion btn-eliminar" aria-label={'Desactivar ' + item.nombre} disabled={ingredients.busy} onClick={async () => {
+          if (await confirmar('¿Desactivar el insumo «' + item.nombre + '»?')) await ingredients.change('DELETE', item.id);
+        }}><Trash2 size={16} /></button> : undefined} />
+      {admin && <Inactivos titulo="Insumos inactivos" rows={ingredients.rows.filter(item => !item.activo)}
+        columns={[['Insumo','nombre'], ['Unidad','unidad']]} identify={row => row.id} change={ingredients.change} busy={ingredients.busy} />}
     </section>
     <section>
       <h3>Productos de venta</h3>
       <Existencias items={venta} vacio="Aún no hay productos con existencias en el catálogo." />
       <div className="rib-actions"><Link to="/productos">Ir al catálogo de productos</Link></div>
     </section>
-    {modal === 'insumo' && <div className="modal-overlay pedido-overlay">
-      <div className="modal-content pedido-modal" role="dialog" aria-modal="true" aria-labelledby="insumo-titulo">
-        <div className="modal-header"><h3 id="insumo-titulo">Nuevo insumo o preparación</h3></div>
+    {modal === 'insumo' && <Ventana>
+      <div className="modal-content pedido-modal" aria-labelledby="insumo-titulo">
+        <div className="modal-header"><h3 id="insumo-titulo">Nuevo insumo o preparación</h3><Cerrar /></div>
         <form className="categoria-form" onSubmit={async event => {
           event.preventDefault();
           const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -94,10 +104,10 @@ function Inventario({ onElaborado }) {
           </div>
         </form>
       </div>
-    </div>}
-    {modal === 'elaboracion' && <div className="modal-overlay pedido-overlay">
-      <div className="modal-content pedido-modal" role="dialog" aria-modal="true" aria-labelledby="elaboracion-titulo">
-        <div className="modal-header"><h3 id="elaboracion-titulo">Registrar elaboración</h3></div>
+    </Ventana>}
+    {modal === 'elaboracion' && <Ventana>
+      <div className="modal-content pedido-modal" aria-labelledby="elaboracion-titulo">
+        <div className="modal-header"><h3 id="elaboracion-titulo">Registrar elaboración</h3><Cerrar /></div>
         <form className="categoria-form" onSubmit={elaborar}>
           {productionError && <p className="rib-error" role="alert">{productionError}</p>}
           <div className="pedido-campos">
@@ -141,16 +151,16 @@ function Inventario({ onElaborado }) {
           </div>
         </form>
       </div>
-    </div>}
+    </Ventana>}
   </div>;
 }
 
-function Existencias({ items, vacio }) {
+function Existencias({ items, vacio, accion }) {
   if (!items.length) return <p className="catalog-empty">{vacio}</p>;
   return <div className="tabla-container">
     <table className="tabla-proveedores">
-      <thead><tr><th>Artículo</th><th>Unidad</th><th>Existencia</th></tr></thead>
-      <tbody>{items.map(item => <tr key={item.clave}><td>{item.nombre}</td><td>{item.unidad}</td><td>{item.existencia ?? 0}</td></tr>)}</tbody>
+      <thead><tr><th>Folio</th><th>Artículo</th><th>Unidad</th><th>Existencia</th><th>Estado</th>{accion && <th>Acción</th>}</tr></thead>
+      <tbody>{items.map(item => <tr key={item.clave}><td><Folio id={item.id} /></td><td>{item.nombre}</td><td>{item.unidad}</td><td>{item.existencia ?? 0}</td><td><Estado valor={item.existencia <= 0 ? "Agotado" : item.existencia <= 5 ? "Stock bajo" : "Disponible"} /></td>{accion && <td>{accion(item)}</td>}</tr>)}</tbody>
     </table>
   </div>;
 }

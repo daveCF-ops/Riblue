@@ -1,3 +1,4 @@
+import Ventana from '../Ventana.jsx';
 
 import { X } from 'lucide-react'; // Importa el icono de cierre del modal.
 import '../../pages/Categorias/Categorias.css'; // Reutilizamos los estilos de Categorias.
@@ -8,7 +9,7 @@ export default function DetallePedido({ mostrarModal, onClose, pedido }) {
 
   return (
     // Overlay del modal: permite scroll si el contenido es alto.
-    <div className="modal-overlay" style={{ alignItems: 'flex-start', overflowY: 'auto', padding: '20px' }}>
+    <Ventana>
       {/* Contenedor principal del modal, con ancho máximo y sin padding interno para controlar secciones. */}
       <div className="modal-content" style={{ maxWidth: '600px', padding: '0', margin: 'auto' }}>
         
@@ -18,7 +19,7 @@ export default function DetallePedido({ mostrarModal, onClose, pedido }) {
             <h3 style={{ margin: 0, color: '#1e293b' }}>Detalles del Pedido</h3>
             <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>ID: #{pedido.id}</p>
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+          <button aria-label="Cerrar" onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}>
             <X size={24} />
           </button>
         </div>
@@ -94,6 +95,6 @@ export default function DetallePedido({ mostrarModal, onClose, pedido }) {
           </button>
         </div>
       </div>
-    </div>
+    </Ventana>
   );
 }

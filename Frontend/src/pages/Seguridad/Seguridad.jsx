@@ -45,7 +45,7 @@ export default function Seguridad() {
 
   return <section className="security-page">
     <header className="rib-card-heading"><h2>Verificación en dos pasos</h2></header>
-    <article className="rib-card security-card">
+    <article className="rib-card security-card admin-card">
     {error && <p className="rib-error" role="alert">{error}</p>}
     {mensaje && <p className="catalog-notice" role="status">{mensaje}</p>}
     {estado && <p className="security-state"><ShieldCheck size={19} /> {estado.activo ? 'Activa' : 'Desactivada'}</p>}
@@ -69,7 +69,7 @@ export default function Seguridad() {
     </form>}
     {estado && !estado.disponible && !estado.activo && <p>La clave de seguridad se configura en el servidor.</p>}
     </article>
-    {codigos.length > 0 && <section className="rib-card security-card">
+    {codigos.length > 0 && <section className="rib-card security-card admin-card">
       <h3 className="security-state"><KeyRound size={18} /> Códigos de recuperación</h3>
       <p>Guárdalos en un lugar privado. Cada código solo puede usarse una vez.</p>
       <div className="security-codes">{codigos.map(codigo => <code key={codigo}>{codigo}</code>)}</div>
