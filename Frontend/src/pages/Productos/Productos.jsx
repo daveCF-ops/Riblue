@@ -3,7 +3,7 @@ import { Estado, Folio } from '../../components/Indicadores.jsx';
 import useConfirmacion from '../../hooks/useConfirmacion.jsx';
 import { useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
-import { ArrowRightLeft, GripVertical, ChevronUp, ChevronDown, ListOrdered, Edit, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, ChevronUp, ChevronDown, ListOrdered, Edit, Plus, Trash2 } from 'lucide-react';
 import { useRecords } from '../../hooks/useRecords.js';
 import { formatMoney } from '../../utils/fields.js';
 import FormularioProducto from '../../formularios/FormularioProducto.jsx';
@@ -25,8 +25,6 @@ export default function Productos() {
   const [open, setOpen] = useState(() => admin && params.has('nuevo'));
   const [editing, setEditing] = useState(null);
   const [orden, setOrden] = useState(null);
-  const [reasignar, setReasignar] = useState(null);
-  const [destino, setDestino] = useState('');
   const [typeOpen, setTypeOpen] = useState(false);
   const [editingType, setEditingType] = useState(null);
   const [filter, setFilter] = useState('todos');
@@ -131,7 +129,6 @@ export default function Productos() {
             <td>{type.codigo === 'servicio' ? '—' : product.stock}</td>
             {admin && <><td><Estado valor={product.activo ? 'Activo' : 'Inactivo'} /></td><td><div className="acciones">
               <button className="btn-accion btn-editar" title="Editar" aria-label="Editar" onClick={() => { setEditing(product); setOpen(true); }}><Edit size={16} /></button>
-              <button className="btn-accion btn-editar" title="Cambiar tipo" aria-label="Cambiar tipo" onClick={() => { setDestino(""); setReasignar(product); }}><ArrowRightLeft size={16} /></button>
               {product.activo
                 ? <button className="btn-accion btn-eliminar" title="Desactivar" aria-label="Desactivar" disabled={busy} onClick={async () => {
                   if (await confirmar('¿Desactivar este registro?')) change('DELETE', product.id);
@@ -146,8 +143,7 @@ export default function Productos() {
       onSave={async data => { if (await change(editing ? 'PUT' : 'POST', editing?.id, data)) close(); }}
       productoEditando={editing} categorias={categories} tipos={types} />}
     {admin && <Inactivos titulo="Productos inactivos" rows={catalog.archivedResults.filter(row => (filter === 'todos' || String(row.id_tipo) === filter) && (!lowStock || row.stock <= 5))} columns={[['Producto','nombre'],['Categoría','categoria'],['Existencias','stock']]}
-      identify={row => row.id} change={change} busy={busy}
-      acciones={product => <button className="btn-accion btn-editar" title="Cambiar tipo" aria-label="Cambiar tipo" onClick={() => { setDestino(""); setReasignar(product); }}><ArrowRightLeft size={16} /></button>} />}
+      identify={row => row.id} change={change} busy={busy} />}
     {admin && <Inactivos titulo="Tipos inactivos" rows={archived} columns={[['Tipo','nombre'],['Descripción','descripcion']]}
       identify={row => row.id} change={changeType} busy={typesBusy}
       acciones={type => !["fisico", "servicio", "kit"].includes(type.codigo) && <button className="btn-accion btn-eliminar" title="Eliminar definitivamente" aria-label={"Eliminar definitivamente " + type.nombre} disabled={typesBusy} onClick={() => deleteType(type, true)}><Trash2 size={16} /></button>} />}
@@ -169,17 +165,6 @@ export default function Productos() {
         <button className="rib-primary" disabled={typesBusy} onClick={async () => {
           if (await changeType('PATCH', null, { orden: orden.map(tipo => tipo.id) })) setOrden(null);
         }}>Guardar orden</button></footer>
-    </Dialogo>}
-    {reasignar && <Dialogo titulo="Cambiar tipo de producto" onClose={() => { if (!busy) setReasignar(null); }}>
-      {error && <p className="rib-error" role="alert">{error}</p>}
-      <label>{reasignar.nombre} <select value={destino} onChange={event => setDestino(event.target.value)}>
-        <option value="">Selecciona el nuevo tipo</option>
-        {groups.filter(tipo => tipo.id !== reasignar.id_tipo).map(tipo => <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>)}
-      </select></label>
-      <footer className="rib-dialog-actions"><button className="rib-outline" disabled={busy} onClick={() => setReasignar(null)}>Cancelar</button>
-        <button className="rib-primary" disabled={busy || !destino} onClick={async () => {
-          if (await change('PUT', reasignar.id, { id_tipo: Number(destino) })) setReasignar(null);
-        }}>Guardar</button></footer>
     </Dialogo>}
     <FormularioTipo error={typesError} busy={typesBusy} mostrarModal={typeOpen} onClose={() => setTypeOpen(false)}
       tipoEditando={editingType}
